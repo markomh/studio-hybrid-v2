@@ -168,7 +168,7 @@ describe('Store Align & Distribute Actions', () => {
     useDocumentStore.getState().setDocument(doc);
     const initialDoc = JSON.parse(JSON.stringify(useDocumentStore.getState().document));
 
-    useDocumentStore.getState().setSelection(['ext-left', 'child-a', 'ext-right']);
+    useDocumentStore.getState().setSelection(['ext-left', 'child-a', 'ext-right'], true);
     useDocumentStore.getState().distributeSelection('page-1', 'horizontal');
 
     // Total span 20..140 = 120; occupied = 20+20+20 = 60; gap = 30 -> child-a world x = 70 (was 60)

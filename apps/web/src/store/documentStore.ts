@@ -160,13 +160,6 @@ const initialDoc = produce(createDocument('letter'), () => {});
 function updateGroupAfterChildrenMove(group: GroupElement, deltaMap: Map<string, AlignDelta>): GroupElement {
   const rot = group.rotation || 0;
   const absoluteChildren = ungroup(group);
-  const oldWorldBoxes = group.children.map(child => getElementBounds({
-    x: group.x + child.x,
-    y: group.y + child.y,
-    w: child.w,
-    h: child.h,
-    rotation: (child.rotation || 0) + rot,
-  }));
 
   const targetWorldBoxes: PositionedBox[] = [];
   const targetWorldCenters: PointMm[] = [];
@@ -178,13 +171,12 @@ function updateGroupAfterChildrenMove(group: GroupElement, deltaMap: Map<string,
     const dx = delta && !child.locked ? delta.dx : 0;
     const dy = delta && !child.locked ? delta.dy : 0;
 
-    const oldBox = oldWorldBoxes[i];
     const targetBox = {
-      x: oldBox.x + dx,
-      y: oldBox.y + dy,
-      w: oldBox.w,
-      h: oldBox.h,
-      rotation: absChild.rotation,
+      x: absChild.x + dx,
+      y: absChild.y + dy,
+      w: absChild.w,
+      h: absChild.h,
+      rotation: 0,
     };
     targetWorldBoxes.push(targetBox);
     targetWorldCenters.push({
