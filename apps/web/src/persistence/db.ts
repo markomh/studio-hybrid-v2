@@ -6,6 +6,7 @@ export interface ProjectRecord {
   name: string;
   updatedAt: string;
   document: Document;
+  deletedAt?: string;
 }
 
 export interface AssetRecord {
@@ -19,15 +20,24 @@ export interface AssetRecord {
   createdAt: string;
 }
 
+export interface SettingRecord {
+  key: string;
+  value: unknown;
+}
+
+export type DbProject = Omit<ProjectRecord, 'document'> & { document: unknown };
+
 export class StudioHybridDB extends Dexie {
-  projects!: Table<ProjectRecord, string>;
+  projects!: Table<DbProject, string>;
   assets!: Table<AssetRecord, string>;
+  settings!: Table<SettingRecord, string>;
 
   constructor(dbName = 'studio_hybrid_db') {
     super(dbName);
-    this.version(1).stores({
-      projects: 'id, name, updatedAt',
+    this.version(2).stores({
+      projects: 'id, name, updatedAt, deletedAt',
       assets: 'id, mime, createdAt',
+      settings: 'key',
     });
   }
 }

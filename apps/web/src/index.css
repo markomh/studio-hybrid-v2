@@ -1,27 +1,28 @@
 @import "tailwindcss";
 @import "./ui/tokens.css";
 
-/* ─── Base Resets ─── */
-*,
-*::before,
-*::after {
-  box-sizing: border-box;
-  margin: 0;
-  padding: 0;
-}
+@layer base {
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
 
-html {
-  font-family: var(--font-ui);
-  font-size: var(--text-base);
-  color: var(--color-text);
-  background-color: var(--color-surface);
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-}
+  html {
+    font-family: var(--font-ui);
+    font-size: var(--text-base);
+    color: var(--color-text);
+    background-color: var(--color-surface);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
 
-body {
-  min-height: 100vh;
-  line-height: 1.5;
+  body {
+    min-height: 100vh;
+    line-height: 1.5;
+  }
 }
 
 /* ─── Focus Ring Utility ─── */

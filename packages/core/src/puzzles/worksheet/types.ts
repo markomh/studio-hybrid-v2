@@ -4,8 +4,8 @@ export type WorksheetGrade = 1 | 2 | 3 | 4 | 5 | 6;
 
 export interface WorksheetOptions {
   topic: WorksheetTopic;
-  grade: WorksheetGrade;
-  problemCount: number;
+  grade: WorksheetGrade | number | string;
+  problemCount: number | string;
   seed: number;
 }
 

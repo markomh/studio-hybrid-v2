@@ -10,10 +10,10 @@ export interface BadgeProps {
 
 const variantClasses: Record<BadgeVariant, string> = {
   default: 'bg-[var(--color-surface-muted)] text-[var(--color-text-muted)] border border-[var(--color-border)]',
-  primary: 'bg-[var(--color-primary)]/10 text-[var(--color-primary)] border border-[var(--color-primary)]/20',
-  success: 'bg-[var(--color-success)]/10 text-[var(--color-success)] border border-[var(--color-success)]/20',
-  warning: 'bg-[var(--color-warning)]/10 text-[var(--color-warning)] border border-[var(--color-warning)]/20',
-  danger: 'bg-[var(--color-danger)]/10 text-[var(--color-danger)] border border-[var(--color-danger)]/20',
+  primary: 'bg-[var(--color-primary-surface)] text-[var(--color-primary)] border border-[var(--color-primary-border)]',
+  success: 'bg-[var(--color-success-surface)] text-[var(--color-success)] border border-[var(--color-success-border)]',
+  warning: 'bg-[var(--color-warning-surface)] text-[var(--color-warning)] border border-[var(--color-warning-border)]',
+  danger: 'bg-[var(--color-danger-surface)] text-[var(--color-danger)] border border-[var(--color-danger-border)]',
 };
 
 export function Badge({ variant = 'default', children, className = '' }: BadgeProps) {

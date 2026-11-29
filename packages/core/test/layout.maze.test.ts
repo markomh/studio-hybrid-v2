@@ -105,6 +105,7 @@ describe('Puzzle Layout Engine (F2-7)', () => {
     expect(paths[0].kind).toBe('path');
     const pathPrim = paths[0] as PathPrimitive;
     expect(pathPrim.d).toContain('M ');
+    expect(pathPrim.fill).toBe('none');
   });
 
   it('wordsearch layout produces size^2 text primitives matching grid, and solution marks placed words', () => {

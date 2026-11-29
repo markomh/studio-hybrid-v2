@@ -26,27 +26,5 @@ export async function loadDocument(id: string, customDb?: StudioHybridDB): Promi
   return DocumentSchema.parse(record.document);
 }
 
-export async function listProjects(
-  customDb?: StudioHybridDB
-): Promise<Array<{ id: string; name: string; updatedAt: string }>> {
-  const database = customDb || db;
-  const all = await database.projects.toArray();
-  return all
-    .map((p) => ({
-      id: p.id,
-      name: p.name,
-      updatedAt: p.updatedAt,
-    }))
-    .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
-}
 
-export async function requestPersistentStorage(): Promise<boolean> {
-  if (typeof navigator !== 'undefined' && navigator.storage && navigator.storage.persist) {
-    try {
-      return await navigator.storage.persist();
-    } catch {
-      return false;
-    }
-  }
-  return false;
-}
+export { requestPersistentStorage } from './projects';

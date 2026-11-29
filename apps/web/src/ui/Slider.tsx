@@ -10,6 +10,7 @@ export interface SliderProps {
   label?: string;
   onChange?: (value: number[]) => void;
   className?: string;
+  'data-testid'?: string;
 }
 
 export function Slider({
@@ -21,9 +22,11 @@ export function Slider({
   label,
   onChange,
   className = '',
+  'data-testid': testId,
 }: SliderProps) {
   return (
     <RadixSlider.Root
+      data-testid={testId}
       className={['relative flex items-center h-5 w-full select-none touch-none', className].join(' ')}
       value={value}
       defaultValue={defaultValue}
@@ -33,12 +36,12 @@ export function Slider({
       onValueChange={onChange}
       aria-label={label}
     >
-      <RadixSlider.Track className="relative grow h-1 rounded-full bg-[var(--color-border)]">
-        <RadixSlider.Range className="absolute h-full rounded-full bg-[var(--color-primary)]" />
+      <RadixSlider.Track className="relative grow h-1 rounded-[var(--radius-full)] bg-[var(--color-border)]">
+        <RadixSlider.Range className="absolute h-full rounded-[var(--radius-full)] bg-[var(--color-primary)]" />
       </RadixSlider.Track>
       <RadixSlider.Thumb
         className={[
-          'block w-3.5 h-3.5 rounded-full',
+          'block w-4 h-4 rounded-[var(--radius-full)]',
           'bg-[var(--color-surface)] border-2 border-[var(--color-primary)]',
           'shadow-[var(--shadow-sm)]',
           'hover:border-[var(--color-primary-hover)]',

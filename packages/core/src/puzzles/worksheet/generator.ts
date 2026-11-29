@@ -59,17 +59,21 @@ const VALID_TOPICS: WorksheetTopic[] = ['addition', 'subtraction', 'multiplicati
 export function generateWorksheet(options: WorksheetOptions): WorksheetResult {
   const { topic, grade, problemCount, seed } = options;
 
-  if (!Number.isInteger(problemCount) || problemCount < 1 || problemCount > 30) {
+  const numericCount = typeof problemCount === 'string' ? parseInt(problemCount, 10) : problemCount;
+  if (!Number.isInteger(numericCount) || numericCount < 1 || numericCount > 30) {
     throw new WorksheetValidationError(
       `Jumlah soal worksheet harus berupa bilangan bulat antara 1 dan 30, diterima: ${problemCount}.`
     );
   }
 
-  if (!Number.isInteger(grade) || grade < 1 || grade > 6) {
+  const numericGrade = typeof grade === 'string' ? parseInt(grade, 10) : grade;
+
+  if (!Number.isInteger(numericGrade) || numericGrade < 1 || numericGrade > 6) {
     throw new WorksheetValidationError(
       `Tingkat kelas (grade) harus antara 1 dan 6, diterima: ${grade}.`
     );
   }
+  const gradeConfig = GRADE_CONFIGS[numericGrade as WorksheetGrade];
 
   if (!VALID_TOPICS.includes(topic)) {
     throw new WorksheetValidationError(
@@ -78,11 +82,10 @@ export function generateWorksheet(options: WorksheetOptions): WorksheetResult {
   }
 
   const rng = createRng(seed);
-  const gradeConfig = GRADE_CONFIGS[grade];
   const problems: WorksheetProblem[] = [];
   const seenKeys = new Set<string>();
 
-  for (let i = 0; i < problemCount; i++) {
+  for (let i = 0; i < numericCount; i++) {
     const id = `problem-${i + 1}`;
     let prompt = '';
     let answer = '';

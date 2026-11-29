@@ -14,7 +14,7 @@ export function Kbd({ children, className = '' }: KbdProps) {
         'h-5 min-w-5 px-1',
         'rounded-[var(--radius-sm)]',
         'bg-[var(--color-surface-muted)] border border-[var(--color-border)]',
-        'text-[10px] font-mono font-medium text-[var(--color-text-muted)]',
+        'text-[var(--text-xs-tight)] font-mono font-medium text-[var(--color-text-muted)]',
         'shadow-[0_1px_0_var(--color-border)]',
         'select-none',
         className,

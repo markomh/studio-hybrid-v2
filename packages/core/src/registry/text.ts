@@ -66,6 +66,7 @@ export const TEXT_PROPERTY_SCHEMA: PropertyField[] = [
     kind: 'switch',
     group: 'basic',
     quick: 4,
+    icon: 'Bold',
   },
   {
     key: 'align',
@@ -83,19 +84,22 @@ export const TEXT_PROPERTY_SCHEMA: PropertyField[] = [
     key: 'italic',
     labelKey: 'fields.italic',
     kind: 'switch',
-    group: 'basic',
+    group: 'advanced',
+    icon: 'Italic',
   },
   {
     key: 'underline',
     labelKey: 'fields.underline',
     kind: 'switch',
-    group: 'basic',
+    group: 'advanced',
+    icon: 'Underline',
   },
   {
     key: 'caps',
     labelKey: 'fields.caps',
     kind: 'switch',
     group: 'advanced',
+    icon: 'Type',
   },
   {
     key: 'lineHeight',
@@ -121,6 +125,7 @@ export const TEXT_PROPERTY_SCHEMA: PropertyField[] = [
 export const TEXT_PALETTE: PaletteEntry<TextElement>[] = [
   {
     id: 'text-heading',
+    category: 'text',
     labelKey: 'palette.textHeading',
     descriptionKey: 'palette.textHeadingDesc',
     icon: 'Heading',
@@ -152,9 +157,13 @@ export const TEXT_PALETTE: PaletteEntry<TextElement>[] = [
         color: '#000000',
       };
     },
+    createDefault(ctx: ElementContext): TextElement {
+      return this.create(ctx);
+    },
   },
   {
     id: 'text-instruction',
+    category: 'text',
     labelKey: 'palette.textInstruction',
     descriptionKey: 'palette.textInstructionDesc',
     icon: 'AlignLeft',
@@ -186,6 +195,9 @@ export const TEXT_PALETTE: PaletteEntry<TextElement>[] = [
         align: 'left',
         color: '#000000',
       };
+    },
+    createDefault(ctx: ElementContext): TextElement {
+      return this.create(ctx);
     },
   },
 ];
@@ -230,6 +242,10 @@ export function layoutTextElement(el: TextElement): LayoutPrimitive[] {
   const lineHeightMm = ptToMm(el.fontSizePt * el.lineHeight);
   const baselineOffsetMm = ptToMm(el.fontSizePt * 0.85);
 
+  const cx = Number((el.x + el.w / 2).toFixed(4));
+  const cy = Number((el.y + el.h / 2).toFixed(4));
+  const rotation = el.rotation || 0;
+
   const primitives: LayoutPrimitive[] = [];
 
   lines.forEach((line, idx) => {
@@ -253,7 +269,13 @@ export function layoutTextElement(el: TextElement): LayoutPrimitive[] {
       fontFamily: el.fontFamily,
       color: el.color,
       align: el.align,
+      bold: el.bold,
+      italic: el.italic,
+      underline: el.underline,
+      caps: el.caps,
       overflow: line.overflow,
+      rotation,
+      rotationCenter: { x: cx, y: cy },
     });
   });
 

@@ -1,10 +1,10 @@
-import { PuzzleElement, Element } from '../schema';
+import { PuzzleElement } from '../schema';
 import { newId } from '../ids';
 import { deriveSeed } from '../puzzles/rng';
 import { generateMaze, MazeOptions } from '../puzzles/maze';
 import { generateWordSearch } from '../puzzles/wordsearch';
 import { generateSudoku } from '../puzzles/sudoku';
-import { generateWorksheet } from '../puzzles/worksheet';
+import { generateWorksheet, WorksheetGrade } from '../puzzles/worksheet';
 import type { LayoutPrimitive } from '../layout';
 import { DEFAULT_WORDSEARCH_THEMES } from '../puzzles/wordsearch';
 import {
@@ -14,9 +14,9 @@ import {
   PropertyField,
   PaletteEntry,
 } from './types';
+import { MIN_CELL_MM } from '../book/print-constants';
 
-export const MIN_MAZE_CELL_MM = 3.5;
-const MIN_CELL_MM = MIN_MAZE_CELL_MM;
+export const MIN_MAZE_CELL_MM = MIN_CELL_MM;
 
 // ==========================================
 // Capabilities Matrix (DATA_MODEL.md lines 99-108)
@@ -64,28 +64,6 @@ export const WORKSHEET_CAPABILITIES: Capabilities = {
   stroke: false,
   engine: { label: 'Acak Soal' },
   solutionKey: true,
-};
-
-export const IMAGE_CAPABILITIES: Capabilities = {
-  rotate: true,
-  flipH: true,
-  opacity: true,
-  typography: false,
-  fill: false,
-  stroke: false,
-  engine: null,
-  solutionKey: false,
-};
-
-export const SHAPE_CAPABILITIES: Capabilities = {
-  rotate: true,
-  flipH: true,
-  opacity: true,
-  typography: false,
-  fill: true,
-  stroke: true,
-  engine: null,
-  solutionKey: false,
 };
 
 // ==========================================
@@ -195,12 +173,14 @@ export const WORDSEARCH_PROPERTY_SCHEMA: PropertyField[] = [
     labelKey: 'fields.allowDiagonal',
     kind: 'switch',
     group: 'basic',
+    icon: 'ArrowUpRight',
   },
   {
     key: 'allowReverse',
     labelKey: 'fields.allowReverse',
     kind: 'switch',
     group: 'basic',
+    icon: 'MoveLeft',
   },
 ];
 
@@ -388,44 +368,52 @@ export function createDefaultWorksheetElement(ctx: ElementContext): PuzzleElemen
 export const MAZE_PALETTE: PaletteEntry<PuzzleElement>[] = [
   {
     id: 'puzzle-maze',
+    category: 'puzzles',
     labelKey: 'palette.maze',
     descriptionKey: 'palette.mazeDesc',
     icon: 'Grid',
     keywords: ['labirin', 'maze', 'puzzle', 'permainan'],
     create: createDefaultMazeElement,
+    createDefault: createDefaultMazeElement,
   },
 ];
 
 export const WORDSEARCH_PALETTE: PaletteEntry<PuzzleElement>[] = [
   {
     id: 'puzzle-wordsearch',
+    category: 'puzzles',
     labelKey: 'palette.wordsearch',
     descriptionKey: 'palette.wordsearchDesc',
     icon: 'Search',
     keywords: ['kata', 'wordsearch', 'kisi', 'puzzle', 'cari kata'],
     create: createDefaultWordSearchElement,
+    createDefault: createDefaultWordSearchElement,
   },
 ];
 
 export const SUDOKU_PALETTE: PaletteEntry<PuzzleElement>[] = [
   {
     id: 'puzzle-sudoku',
+    category: 'puzzles',
     labelKey: 'palette.sudoku',
     descriptionKey: 'palette.sudokuDesc',
     icon: 'Hash',
     keywords: ['sudoku', 'angka', 'puzzle', 'logika'],
     create: createDefaultSudokuElement,
+    createDefault: createDefaultSudokuElement,
   },
 ];
 
 export const WORKSHEET_PALETTE: PaletteEntry<PuzzleElement>[] = [
   {
     id: 'puzzle-worksheet',
+    category: 'puzzles',
     labelKey: 'palette.worksheet',
     descriptionKey: 'palette.worksheetDesc',
     icon: 'FileText',
     keywords: ['worksheet', 'matematika', 'soal', 'latihan'],
     create: createDefaultWorksheetElement,
+    createDefault: createDefaultWorksheetElement,
   },
 ];
 
@@ -577,7 +565,7 @@ export function layoutMazeElement(el: PuzzleElement, ctx?: ElementContext): Layo
       d,
       stroke: solutionColor,
       strokeWidth: Math.max(0.75, cellSize * 0.25),
-      fill: 'undefined',
+      fill: 'none',
     });
   }
 
@@ -753,22 +741,49 @@ export function layoutSudokuElement(el: PuzzleElement, ctx?: ElementContext): La
   return primitives;
 }
 
-export function layoutWorksheetElement(el: PuzzleElement): LayoutPrimitive[] {
+export function layoutWorksheetElement(el: PuzzleElement, ctx?: ElementContext): LayoutPrimitive[] {
   const params = el.params;
   if (!params || params.kind !== 'worksheet') return [];
 
   const { topic, grade, problemCount } = params;
   const seed = el.seed ?? 999;
 
-  const worksheet = generateWorksheet({
-    topic: topic || 'addition',
-    grade: grade || 2,
-    problemCount: problemCount || 10,
-    seed,
-  });
+  const numericGrade = typeof grade === 'string' ? parseInt(grade, 10) : grade;
+  const safeGrade = (Number.isInteger(numericGrade) && numericGrade >= 1 && numericGrade <= 6
+    ? numericGrade
+    : 2) as WorksheetGrade;
+
+  const numericCount = typeof problemCount === 'string' ? parseInt(problemCount, 10) : problemCount;
+  const safeCount = Number.isInteger(numericCount) && numericCount >= 1 && numericCount <= 30
+    ? numericCount
+    : 10;
+
+  let worksheet;
+  try {
+    worksheet = generateWorksheet({
+      topic: topic || 'addition',
+      grade: safeGrade,
+      problemCount: safeCount,
+      seed,
+    });
+  } catch (err) {
+    ctx?.warnings?.push(err instanceof Error ? err.message : String(err));
+    return [{
+      kind: 'rect',
+      elementId: el.id,
+      x: el.x,
+      y: el.y,
+      width: el.w,
+      height: el.h,
+      fill: 'transparent',
+      stroke: '#cbd5e1',
+      strokeWidth: 0.25,
+      strokeDasharray: '2 2',
+    }];
+  }
 
   const primitives: LayoutPrimitive[] = [];
-  const cols = problemCount > 15 ? 3 : problemCount > 8 ? 2 : 1;
+  const cols = safeCount > 15 ? 3 : safeCount > 8 ? 2 : 1;
   const rowsPerCol = Math.ceil(worksheet.problems.length / cols);
   const colWidth = el.w / cols;
   const rowHeight = el.h / Math.max(1, rowsPerCol);
@@ -829,12 +844,8 @@ export function layoutWorksheetElement(el: PuzzleElement): LayoutPrimitive[] {
   return primitives;
 }
 
-// ==========================================
-// Element Definitions
-// ==========================================
-
 export const mazeDefinition: ElementDefinition<PuzzleElement> = {
-  type: 'maze' as unknown as PuzzleElement['type'],
+  type: 'maze',
   labelKey: 'elements.maze',
   capabilities: MAZE_CAPABILITIES,
   propertySchema: MAZE_PROPERTY_SCHEMA,
@@ -844,7 +855,7 @@ export const mazeDefinition: ElementDefinition<PuzzleElement> = {
 };
 
 export const wordsearchDefinition: ElementDefinition<PuzzleElement> = {
-  type: 'wordsearch' as unknown as PuzzleElement['type'],
+  type: 'wordsearch',
   labelKey: 'elements.wordsearch',
   capabilities: WORDSEARCH_CAPABILITIES,
   propertySchema: WORDSEARCH_PROPERTY_SCHEMA,
@@ -854,7 +865,7 @@ export const wordsearchDefinition: ElementDefinition<PuzzleElement> = {
 };
 
 export const sudokuDefinition: ElementDefinition<PuzzleElement> = {
-  type: 'sudoku' as unknown as PuzzleElement['type'],
+  type: 'sudoku',
   labelKey: 'elements.sudoku',
   capabilities: SUDOKU_CAPABILITIES,
   propertySchema: SUDOKU_PROPERTY_SCHEMA,
@@ -864,7 +875,7 @@ export const sudokuDefinition: ElementDefinition<PuzzleElement> = {
 };
 
 export const worksheetDefinition: ElementDefinition<PuzzleElement> = {
-  type: 'worksheet' as unknown as PuzzleElement['type'],
+  type: 'worksheet',
   labelKey: 'elements.worksheet',
   capabilities: WORKSHEET_CAPABILITIES,
   propertySchema: WORKSHEET_PROPERTY_SCHEMA,
@@ -873,47 +884,28 @@ export const worksheetDefinition: ElementDefinition<PuzzleElement> = {
   layout: layoutWorksheetElement,
 };
 
-// Structural stubs for non-puzzle elements from DATA_MODEL.md capabilities table
-export const imageDefinition: ElementDefinition<Element> = {
-  type: 'image' as unknown as Element['type'],
-  labelKey: 'elements.image',
-  capabilities: IMAGE_CAPABILITIES,
-  propertySchema: [],
-  palette: [],
-  createDefault: () =>
-    ({
-      id: newId(),
-      type: 'image' as unknown as Element['type'],
-      x: 10,
-      y: 10,
-      w: 50,
-      h: 50,
-      rotation: 0,
-      opacity: 1,
-      locked: false,
-      hidden: false,
-    } as unknown as Element),
-  layout: () => [],
-};
+// ==========================================
+// Difficulty Presets (F4-7)
+// ==========================================
 
-export const shapeDefinition: ElementDefinition<Element> = {
-  type: 'shape' as unknown as Element['type'],
-  labelKey: 'elements.shape',
-  capabilities: SHAPE_CAPABILITIES,
-  propertySchema: [],
-  palette: [],
-  createDefault: () =>
-    ({
-      id: newId(),
-      type: 'shape' as unknown as Element['type'],
-      x: 10,
-      y: 10,
-      w: 50,
-      h: 50,
-      rotation: 0,
-      opacity: 1,
-      locked: false,
-      hidden: false,
-    } as unknown as Element),
-  layout: () => [],
-};
+export function difficultyPreset(kind: string, level: 'easy' | 'medium' | 'hard') {
+  if (kind === 'maze') {
+    if (level === 'easy') return { rows: 8, cols: 10 };
+    if (level === 'medium') return { rows: 14, cols: 18 };
+    return { rows: 20, cols: 26 };
+  }
+  if (kind === 'wordsearch') {
+    if (level === 'easy') return { size: 10 };
+    if (level === 'medium') return { size: 14 };
+    return { size: 18 };
+  }
+  if (kind === 'sudoku') {
+    return { difficulty: level };
+  }
+  if (kind === 'worksheet') {
+    if (level === 'easy') return { grade: 1, problemCount: 8 };
+    if (level === 'medium') return { grade: 3, problemCount: 15 };
+    return { grade: 6, problemCount: 25 };
+  }
+  return {};
+}

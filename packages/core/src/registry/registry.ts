@@ -11,9 +11,10 @@ import {
   wordsearchDefinition,
   sudokuDefinition,
   worksheetDefinition,
-  imageDefinition,
-  shapeDefinition,
 } from './puzzles';
+import { imageDefinition } from './image';
+import { shapeDefinition } from './shape';
+import { groupDefinition } from './group';
 
 export function createRegistry(): ElementRegistry {
   const definitions = new Map<string, ElementDefinition>();
@@ -26,8 +27,12 @@ export function createRegistry(): ElementRegistry {
       definitions.set(def.type, def as unknown as ElementDefinition);
     },
 
+    unregisterElement(type: string): boolean {
+      return definitions.delete(type);
+    },
+
     getDefinition<T extends Element = Element>(type: string): ElementDefinition<T> | undefined {
-      return definitions.get(type) as ElementDefinition<T> | undefined;
+      return definitions.get(type) as unknown as ElementDefinition<T> | undefined;
     },
 
     requireDefinition<T extends Element = Element>(type: string): ElementDefinition<T> {
@@ -35,7 +40,7 @@ export function createRegistry(): ElementRegistry {
       if (!def) {
         throw new ElementDefinitionNotFoundError(type);
       }
-      return def as ElementDefinition<T>;
+      return def as unknown as ElementDefinition<T>;
     },
 
     listDefinitions(): ElementDefinition[] {
@@ -53,9 +58,14 @@ defaultRegistry.registerElement(sudokuDefinition);
 defaultRegistry.registerElement(worksheetDefinition);
 defaultRegistry.registerElement(imageDefinition);
 defaultRegistry.registerElement(shapeDefinition);
+defaultRegistry.registerElement(groupDefinition);
 
 export function registerElement<T extends Element = Element>(def: ElementDefinition<T>): void {
   defaultRegistry.registerElement(def);
+}
+
+export function unregisterElement(type: string): boolean {
+  return defaultRegistry.unregisterElement(type);
 }
 
 export function getDefinition<T extends Element = Element>(type: string): ElementDefinition<T> | undefined {

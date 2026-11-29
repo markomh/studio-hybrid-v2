@@ -166,4 +166,48 @@ describe('Document Store History & Undo/Redo (I-4, I-5, I-7)', () => {
     store.deletePage('page-1');
     expect(useDocumentStore.getState().document.pages.length).toBe(1);
   });
+
+  it('generateSolutionsSection produces exactly one undo entry for all created solution pages (F2-10)', async () => {
+    const { createDefaultMazeElement, createDefaultSudokuElement } = await import('@studio-hybrid/core');
+    const store = useDocumentStore.getState();
+
+    const ctx = {
+      pageWidthMm: 215.9,
+      pageHeightMm: 279.4,
+      margins: { topMm: 12.7, bottomMm: 12.7, leftMm: 12.7, rightMm: 12.7 },
+    };
+
+    // Add 2 puzzles
+    const p1 = createDefaultMazeElement(ctx);
+    const p2 = createDefaultSudokuElement(ctx);
+    store.addElement('page-1', p1);
+    store.addElement('page-1', p2);
+
+    const pastCountBefore = useDocumentStore.getState().past.length;
+    const pagesCountBefore = useDocumentStore.getState().document.pages.length;
+
+    // Generate solutions section
+    store.generateSolutionsSection();
+
+    const stateAfter = useDocumentStore.getState();
+    // Exactly 1 new history entry added
+    expect(stateAfter.past.length).toBe(pastCountBefore + 1);
+    expect(stateAfter.past[stateAfter.past.length - 1].label).toBe('generateSolutionsSection');
+
+    // Solution page exists
+    const solutionPages = stateAfter.document.pages.filter((p) => p.role === 'solutions');
+    expect(solutionPages.length).toBe(1);
+
+    // Single undo reverts the entire solutions section
+    store.undo();
+    const stateUndone = useDocumentStore.getState();
+    expect(stateUndone.document.pages.length).toBe(pagesCountBefore);
+    expect(stateUndone.document.pages.some((p) => p.role === 'solutions')).toBe(false);
+
+    // Redo restores the solution section
+    store.redo();
+    const stateRedone = useDocumentStore.getState();
+    expect(stateRedone.document.pages.some((p) => p.role === 'solutions')).toBe(true);
+  });
 });
+

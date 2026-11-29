@@ -1,5 +1,5 @@
 import React from 'react';
-import { i18n } from '../i18n';
+import { i18n, t } from '../i18n';
 import { SaveStatus } from '../persistence';
 import { Icon } from '../ui/Icon';
 import {
@@ -13,6 +13,7 @@ import {
   Settings,
   Download,
   SlidersHorizontal,
+  Type,
 } from 'lucide-react';
 
 export interface HeaderProps {
@@ -30,6 +31,8 @@ export interface HeaderProps {
   onToggleFocusMode?: () => void;
   onToggleInspector?: () => void;
   onExportPdf?: () => void;
+  onOpenKdpToolkit?: () => void;
+  onOpenProjects?: () => void;
 }
 
 export function Header({
@@ -47,16 +50,18 @@ export function Header({
   onToggleFocusMode,
   onToggleInspector,
   onExportPdf,
+  onOpenKdpToolkit,
+  onOpenProjects,
 }: HeaderProps) {
   // Decision Canonical: Exception Before Summary (Error > Saving > Saved > Idle)
   const statusColor =
     saveStatus === 'saved'
-      ? 'text-[var(--color-success)] bg-[var(--color-success)]/10 border-[var(--color-success)]/20'
+      ? 'text-[var(--color-success)] bg-[var(--color-success-surface)] border-[var(--color-success-border)]'
       : saveStatus === 'saving'
-      ? 'text-[var(--color-warning)] bg-[var(--color-warning)]/10 border-[var(--color-warning)]/20'
+      ? 'text-[var(--color-warning)] bg-[var(--color-warning-surface)] border-[var(--color-warning-border)]'
       : saveStatus === 'error'
-      ? 'text-[var(--color-danger)] bg-[var(--color-danger)]/10 border-[var(--color-danger)]/20'
-      : 'text-[var(--color-text-muted)] bg-[var(--color-surface-muted)] border-[var(--color-border)]';
+      ? 'text-[var(--color-danger)] bg-[var(--color-danger-surface)] border-[var(--color-danger-border)]'
+      : 'text-[var(--color-text-muted)] bg-[var(--color-surface-muted)] border-[var(--color-border-muted)]';
 
   return (
     <header
@@ -64,12 +69,12 @@ export function Header({
       role="region"
       aria-label="Header"
       tabIndex={0}
-      className="h-[var(--header-height,44px)] bg-[var(--color-surface)] border-b border-[var(--color-border)] px-4 flex items-center justify-between text-[var(--color-text)] select-none z-[var(--z-header,30)] shadow-[var(--shadow-sm)]"
+      className="h-[var(--header-height)] bg-[var(--color-surface)] border-b border-[var(--color-border-muted)] px-6 flex items-center justify-between text-[var(--color-text)] select-none z-[var(--z-header)] shadow-[var(--shadow-sm)]"
     >
       {/* Left section: Logo, App Name, File menu, Undo/Redo, Title, Save Status */}
-      <div className="flex items-center space-x-3">
+      <div className="flex items-center gap-3">
         {/* Brand Logo & Name */}
-        <div className="flex items-center space-x-2.5">
+        <div className="flex items-center gap-2 mr-1">
           <div className="w-7 h-7 bg-[var(--color-primary)] text-[var(--color-primary-contrast)] rounded-[var(--radius-md)] flex items-center justify-center shadow-[var(--shadow-sm)]">
             <Icon icon={Layers} size={16} label={i18n.appName} />
           </div>
@@ -77,53 +82,66 @@ export function Header({
             <span className="font-extrabold text-[var(--color-text)] text-[var(--text-xs)] tracking-wider uppercase leading-none">
               {i18n.appName}
             </span>
-            <span className="text-[10px] text-[var(--color-text-muted)] font-normal leading-tight mt-0.5">
-              {i18n.workspaceSubtitle}
-            </span>
+            <div className="flex items-center gap-2 mt-0.5">
+              <span className="text-[var(--text-xs-tight)] text-[var(--color-text-muted)] font-normal leading-tight">
+                {i18n.workspaceSubtitle}
+              </span>
+              <span className="text-[var(--text-2xs)] px-1 bg-[var(--color-surface-muted)] text-[var(--color-text-muted)] border border-[var(--color-border-muted)] rounded-[var(--radius-sm)] font-mono">
+                v{(import.meta as unknown as { env?: { APP_VERSION?: string } }).env?.APP_VERSION || '0.1.0'}
+              </span>
+            </div>
           </div>
         </div>
 
-        {/* File Dropdown */}
+        {/* File / Projects Button */}
         <button
           type="button"
-          className="px-2.5 py-1 bg-[var(--color-surface-muted)] hover:bg-[var(--color-border-muted)] border border-[var(--color-border)] rounded-[var(--radius-md)] text-[var(--text-xs)] font-medium text-[var(--color-text)] flex items-center space-x-1 transition duration-[var(--transition-fast)] ml-2"
+          data-testid="btn-projects"
+          onClick={onOpenProjects}
+          title={i18n.projects.dialogTitle}
+          aria-label={i18n.projects.dialogTitle}
+          className="px-3 py-1 bg-[var(--color-surface-muted)] hover:bg-[var(--color-border-muted)] border border-[var(--color-border-muted)] rounded-[var(--radius-md)] text-[var(--text-xs)] font-medium text-[var(--color-text)] flex items-center gap-2 transition duration-[var(--transition-fast)] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] active:scale-[0.98]"
         >
           <span>{i18n.fileMenu}</span>
           <Icon icon={ChevronDown} size={12} className="text-[var(--color-text-muted)]" />
         </button>
 
         {/* Undo / Redo buttons */}
-        <div className="flex items-center rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-muted)] overflow-hidden">
+        <div className="flex items-center rounded-[var(--radius-md)] border border-[var(--color-border-muted)] bg-[var(--color-surface-muted)] overflow-hidden">
           <button
             data-testid="btn-undo"
             onClick={onUndo}
             disabled={!canUndo}
             title={i18n.undo}
-            className="px-2.5 py-1 hover:bg-[var(--color-border-muted)] text-[var(--color-text)] disabled:opacity-30 disabled:pointer-events-none transition duration-[var(--transition-fast)] flex items-center justify-center text-[var(--text-xs)] font-bold"
+            aria-label={i18n.undo}
+            className="px-3 py-1 hover:bg-[var(--color-border-muted)] text-[var(--color-text)] disabled:opacity-30 disabled:pointer-events-none transition duration-[var(--transition-fast)] flex items-center justify-center text-[var(--text-xs)] font-bold cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)]"
           >
             <Icon icon={Undo2} size={14} label={i18n.undo} />
           </button>
-          <div className="w-px h-3.5 bg-[var(--color-border)]" />
+          <div className="w-px h-3.5 bg-[var(--color-border-muted)]" />
           <button
             data-testid="btn-redo"
             onClick={onRedo}
             disabled={!canRedo}
             title={i18n.redo}
-            className="px-2.5 py-1 hover:bg-[var(--color-border-muted)] text-[var(--color-text)] disabled:opacity-30 disabled:pointer-events-none transition duration-[var(--transition-fast)] flex items-center justify-center text-[var(--text-xs)] font-bold"
+            aria-label={i18n.redo}
+            className="px-3 py-1 hover:bg-[var(--color-border-muted)] text-[var(--color-text)] disabled:opacity-30 disabled:pointer-events-none transition duration-[var(--transition-fast)] flex items-center justify-center text-[var(--text-xs)] font-bold cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)]"
           >
             <Icon icon={Redo2} size={14} label={i18n.redo} />
           </button>
         </div>
 
         {/* Document Title Pill */}
-        <div className="px-3 py-1 bg-[var(--color-surface-muted)] border border-[var(--color-border)] rounded-[var(--radius-md)] text-[var(--text-xs)] font-mono text-[var(--color-text)] max-w-[240px] truncate shadow-[var(--shadow-sm)]">
+        <div className="px-3 py-1 bg-[var(--color-surface-muted)] border border-[var(--color-border-muted)] rounded-[var(--radius-md)] text-[var(--text-xs)] font-mono text-[var(--color-text)] max-w-[160px] xl:max-w-[240px] truncate shadow-[var(--shadow-sm)]">
           {title || 'Buku_Aktivitas_01'}
         </div>
 
         {/* Save Status Badge */}
         <div
           data-testid="save-status-indicator"
-          className={`px-3 py-0.5 text-[11px] font-medium rounded-[var(--radius-full)] border flex items-center space-x-1.5 shadow-[var(--shadow-sm)] ${statusColor}`}
+          role="status"
+          aria-live="polite"
+          className={`px-3 py-0.5 text-[var(--text-xs)] font-medium rounded-[var(--radius-full)] border flex items-center gap-2 shadow-[var(--shadow-sm)] ${statusColor}`}
         >
           <Icon icon={Cloud} size={12} />
           <span>{i18n.status[saveStatus]}</span>
@@ -131,15 +149,18 @@ export function Header({
       </div>
 
       {/* Right section: Focus Mode, Utilities, Ekspor */}
-      <div className="flex items-center space-x-2">
-        {/* Quick Add Text (preserved for tests) */}
+      <div className="flex items-center gap-3">
+        {/* Quick Add Text */}
         <button
+          type="button"
           data-testid="btn-add-text"
           onClick={onAddText}
-          className="hidden"
-          aria-hidden="true"
+          title={i18n.addText}
+          aria-label={i18n.addText}
+          className="px-2 py-1 bg-[var(--color-surface-muted)] hover:bg-[var(--color-border-muted)] border border-[var(--color-border-muted)] rounded-[var(--radius-md)] text-[var(--text-xs)] font-medium text-[var(--color-text)] flex items-center gap-1.5 transition duration-[var(--transition-fast)] shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] active:scale-[0.98]"
         >
-          {i18n.addText}
+          <Icon icon={Type} size={14} className="text-[var(--color-text-muted)]" />
+          <span className="hidden xl:inline">{i18n.addText}</span>
         </button>
 
         {/* Mode Fokus Button */}
@@ -147,15 +168,16 @@ export function Header({
           data-testid="btn-focus-mode"
           onClick={onToggleFocusMode}
           title={`${isFocusMode ? i18n.header.exitFocusMode : i18n.header.focusMode} (${i18n.header.tabShortcut})`}
-          className={`px-3 py-1.5 rounded-[var(--radius-md)] text-[var(--text-xs)] font-medium border transition duration-[var(--transition-fast)] flex items-center space-x-1.5 ${
+          aria-label={isFocusMode ? i18n.header.exitFocusMode : i18n.header.focusMode}
+          className={`px-3 py-1 rounded-[var(--radius-md)] text-[var(--text-xs)] font-medium border transition duration-[var(--transition-fast)] flex items-center space-x-1.5 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] active:scale-[0.98] ${
             isFocusMode
-              ? 'bg-[var(--color-primary)]/10 text-[var(--color-primary)] border-[var(--color-primary)]/30 shadow-[var(--shadow-sm)]'
-              : 'bg-[var(--color-surface-muted)] hover:bg-[var(--color-border-muted)] text-[var(--color-text)] border-[var(--color-border)]'
+              ? 'bg-[var(--color-primary-surface)] text-[var(--color-primary)] border-[var(--color-primary-border)] shadow-[var(--shadow-sm)]'
+              : 'bg-[var(--color-surface-muted)] hover:bg-[var(--color-border-muted)] text-[var(--color-text)] border-[var(--color-border-muted)]'
           }`}
         >
           <Icon icon={isFocusMode ? Minimize2 : Maximize2} size={14} />
           <span>{isFocusMode ? i18n.header.exitFocusMode : i18n.header.focusMode}</span>
-          <span className="ml-1 px-1.5 py-0.2 bg-[var(--color-surface)] border border-[var(--color-border)] text-[10px] text-[var(--color-text-muted)] rounded-[var(--radius-sm)] font-mono">
+          <span className="ml-1 px-1.5 py-0.5 bg-[var(--color-surface)] border border-[var(--color-border-muted)] text-[var(--text-xs-tight)] text-[var(--color-text-muted)] rounded-[var(--radius-sm)] font-mono">
             {i18n.header.tabShortcut}
           </span>
         </button>
@@ -163,11 +185,13 @@ export function Header({
         {/* Utilitas Dropdown Button */}
         <button
           type="button"
-          className="px-3 py-1.5 bg-[var(--color-surface-muted)] hover:bg-[var(--color-border-muted)] border border-[var(--color-border)] rounded-[var(--radius-md)] text-[var(--text-xs)] font-medium text-[var(--color-text)] flex items-center space-x-1.5 transition duration-[var(--transition-fast)]"
+          onClick={onOpenKdpToolkit}
+          title={t('kdpToolkit.title')}
+          aria-label={t('kdpToolkit.title')}
+          className="px-3 py-1 bg-[var(--color-surface-muted)] hover:bg-[var(--color-border-muted)] border border-[var(--color-border-muted)] rounded-[var(--radius-md)] text-[var(--text-xs)] font-medium text-[var(--color-text)] flex items-center space-x-1.5 transition duration-[var(--transition-fast)] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] active:scale-[0.98]"
         >
           <Icon icon={Settings} size={14} className="text-[var(--color-text-muted)]" />
-          <span>{i18n.header.utilities}</span>
-          <Icon icon={ChevronDown} size={12} className="text-[var(--color-text-muted)]" />
+          <span>{t('kdpToolkit.title')}</span>
         </button>
 
         {/* Toggle Inspector Button (F3-A2: collapsible in 1024-1279px range) */}
@@ -177,10 +201,10 @@ export function Header({
             data-testid="btn-toggle-inspector"
             onClick={onToggleInspector}
             title={isInspectorOpen ? 'Tutup Inspector' : 'Buka Inspector'}
-            className={`px-2.5 py-1.5 rounded-[var(--radius-md)] text-[var(--text-xs)] font-medium border transition duration-[var(--transition-fast)] flex items-center space-x-1 ${
+            className={`px-2 py-1 rounded-[var(--radius-md)] text-[var(--text-xs)] font-medium border transition duration-[var(--transition-fast)] flex items-center space-x-1 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] active:scale-[0.98] ${
               isInspectorOpen
-                ? 'bg-[var(--color-surface-muted)] hover:bg-[var(--color-border-muted)] text-[var(--color-text)] border-[var(--color-border)]'
-                : 'bg-[var(--color-primary)]/10 text-[var(--color-primary)] border-[var(--color-primary)]/30 shadow-[var(--shadow-sm)]'
+                ? 'bg-[var(--color-surface-muted)] hover:bg-[var(--color-border-muted)] text-[var(--color-text)] border-[var(--color-border-muted)]'
+                : 'bg-[var(--color-primary-surface)] text-[var(--color-primary)] border-[var(--color-primary-border)] shadow-[var(--shadow-sm)]'
             }`}
           >
             <Icon icon={SlidersHorizontal} size={14} label={isInspectorOpen ? 'Tutup Inspector' : 'Buka Inspector'} />
@@ -191,8 +215,9 @@ export function Header({
         {/* Ekspor Button (Replaces Bagikan, primary action) */}
         <button
           type="button"
+          data-testid="btn-export"
           onClick={onExportPdf}
-          className="px-3.5 py-1.5 bg-[var(--color-primary)] hover:bg-[var(--color-primary-hover)] text-[var(--color-primary-contrast)] rounded-[var(--radius-md)] text-[var(--text-xs)] font-semibold flex items-center space-x-1.5 transition duration-[var(--transition-fast)] shadow-[var(--shadow-sm)]"
+          className="px-3 py-1 bg-[var(--color-primary)] hover:bg-[var(--color-primary-hover)] text-[var(--color-primary-contrast)] rounded-[var(--radius-md)] text-[var(--text-xs)] font-semibold flex items-center space-x-1.5 transition duration-[var(--transition-fast)] shadow-[var(--shadow-sm)] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] active:scale-[0.98]"
         >
           <Icon icon={Download} size={14} />
           <span>{i18n.header.export}</span>

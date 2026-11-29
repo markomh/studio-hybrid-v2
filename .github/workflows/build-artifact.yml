@@ -1,0 +1,43 @@
+name: Build Artifact
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+    - uses: actions/checkout@v4
+
+    - name: Install pnpm
+      uses: pnpm/action-setup@v2
+      with:
+        version: 8
+
+    - name: Set up Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: 20
+        cache: 'pnpm'
+
+    - name: Install dependencies
+      run: pnpm install
+
+    - name: Build Core
+      run: pnpm --filter @studio-hybrid/core build
+
+    - name: Build Web
+      run: pnpm --filter @studio-hybrid/web build
+
+    - name: Check Bundle
+      run: node scripts/check-bundle.mjs
+
+    - name: Upload dist artifact
+      uses: actions/upload-artifact@v4
+      with:
+        name: studio-hybrid-dist
+        path: apps/web/dist

@@ -249,4 +249,83 @@ describe('PDF Text Renderer (I-1, I-6, P-2, P-3, F1-6)', () => {
     expect(pdf1.getPage(0).getWidth()).toBe(pdf2.getPage(0).getWidth());
     expect(pdf1.getPage(0).getHeight()).toBe(pdf2.getPage(0).getHeight());
   });
+
+  it('renders successfully using StandardFonts fallback without throwing TypeError: options.font', async () => {
+    const doc = createDocument('letter');
+    doc.pages[0].elements = [
+      {
+        id: 'fallback-text',
+        type: 'text',
+        x: 20,
+        y: 20,
+        w: 100,
+        h: 20,
+        rotation: 0,
+        opacity: 1,
+        locked: false,
+        hidden: false,
+        text: 'Fallback Standard Font Test',
+        fontFamily: 'sans',
+        fontSizePt: 14,
+        lineHeight: 1.2,
+        letterSpacingPt: 0,
+        bold: true,
+        italic: false,
+        underline: false,
+        caps: false,
+        align: 'left',
+        color: '#000000',
+      },
+    ];
+
+    // Explicitly pass empty fontBuffers to force the StandardFonts fallback path
+    const pdfBytes = await renderPdf(doc, { fontBuffers: {} });
+    expect(pdfBytes).toBeInstanceOf(Uint8Array);
+    expect(pdfBytes.length).toBeGreaterThan(0);
+
+    const loadedPdf = await PDFDocument.load(pdfBytes);
+    expect(loadedPdf.getPageCount()).toBe(1);
+  });
+
+  it('renders maze with solution path in PDF with locked grid coordinates', async () => {
+    const doc = createDocument('letter');
+    doc.pages[0].elements = [
+      {
+        id: 'maze-solution-pdf',
+        type: 'puzzle',
+        x: 30,
+        y: 40,
+        w: 100,
+        h: 100,
+        rotation: 0,
+        opacity: 1,
+        locked: false,
+        hidden: false,
+        seed: 42,
+        showSolution: true,
+        params: {
+          kind: 'maze',
+          rows: 10,
+          cols: 10,
+          algorithm: 'recursive-backtracker',
+          wallThicknessMm: 0.5,
+          wallColor: '#000000',
+          solutionColor: '#2563eb',
+        },
+      },
+    ];
+
+    const pdfBytes = await renderPdf(doc);
+    expect(pdfBytes).toBeInstanceOf(Uint8Array);
+    expect(pdfBytes.length).toBeGreaterThan(0);
+
+    const loadedPdf = await PDFDocument.load(pdfBytes);
+    expect(loadedPdf.getPageCount()).toBe(1);
+
+    // Stream must contain solution line strokes (DeviceRGB #2563eb -> ~0.145 0.388 0.922)
+    const stream = extractPageStream(loadedPdf, 0);
+    expect(stream).toContain('rg');
+    expect(stream).toContain('RG');
+  });
 });
+

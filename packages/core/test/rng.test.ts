@@ -143,6 +143,11 @@ describe('Shared Deterministic PRNG Engine (F2-1)', () => {
       if (fs.existsSync(violationPathDate)) {
         fs.unlinkSync(violationPathDate);
       }
+      // Explicitly clean src/puzzles just in case
+      const srcBadRandom = path.resolve(__dirname, '../src/puzzles/sample-random-bad.ts');
+      const srcBadDate = path.resolve(__dirname, '../src/puzzles/sample-date-bad.ts');
+      if (fs.existsSync(srcBadRandom)) fs.unlinkSync(srcBadRandom);
+      if (fs.existsSync(srcBadDate)) fs.unlinkSync(srcBadDate);
     }
   });
 });

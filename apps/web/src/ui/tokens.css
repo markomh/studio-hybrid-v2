@@ -18,7 +18,24 @@
   --color-warning-contrast: #FFFFFF;
   --color-success: #14532d;
   --color-success-contrast: #FFFFFF;
+  --color-success-surface: rgba(20, 83, 45, 0.1);
+  --color-success-surface-subtle: rgba(20, 83, 45, 0.06);
+  --color-success-surface-hover: rgba(20, 83, 45, 0.16);
+  --color-success-border: rgba(20, 83, 45, 0.25);
+  --color-warning-surface: rgba(217, 119, 6, 0.1);
+  --color-warning-surface-subtle: rgba(217, 119, 6, 0.06);
+  --color-warning-surface-hover: rgba(217, 119, 6, 0.16);
+  --color-warning-border: rgba(217, 119, 6, 0.28);
+  --color-danger-surface: rgba(185, 28, 28, 0.1);
+  --color-danger-surface-subtle: rgba(185, 28, 28, 0.06);
+  --color-danger-surface-hover: rgba(185, 28, 28, 0.16);
+  --color-danger-border: rgba(185, 28, 28, 0.28);
+  --color-primary-surface: rgba(79, 70, 229, 0.1);
+  --color-primary-surface-subtle: rgba(79, 70, 229, 0.06);
+  --color-primary-surface-hover: rgba(79, 70, 229, 0.16);
+  --color-primary-border: rgba(79, 70, 229, 0.3);
   --color-focus-ring: #6366F1;
+  --color-backdrop: rgba(17, 24, 39, 0.45);
 
   /* ─── Canvas-specific ─── */
   --color-canvas-bg: #E5E7EB;
@@ -28,6 +45,10 @@
   --color-guide-bleed: #EF4444;
   --color-guide-margin: #3B82F6;
   --color-guide-trim: #CBD5E1;
+  --color-guide-smart: #DB2777;
+  --color-guide-grid: #4F46E5;
+  --color-guide-grid-line: rgba(79, 70, 229, 0.13);
+  --color-guide-grid-major: rgba(79, 70, 229, 0.24);
 
   /* ─── Spacing ─── */
   --spacing-0: 0px;
@@ -53,14 +74,19 @@
   --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.07), 0 2px 4px -2px rgba(0, 0, 0, 0.05);
   --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.08), 0 4px 6px -4px rgba(0, 0, 0, 0.04);
   --shadow-page: 0 2px 8px rgba(0, 0, 0, 0.10);
+  --shadow-inner: inset 0 2px 4px rgba(0, 0, 0, 0.06);
 
   /* ─── Typography ─── */
   --font-ui: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --font-mono: ui-monospace, "Cascadia Code", "Fira Code", monospace;
 
+  --text-2xs: 9px;
+  --text-xs-tight: 10px;
   --text-xs: 11px;
+  --text-xs-mid: 12px;
   --text-sm: 13px;
   --text-base: 14px;
+  --text-md: 15px;
   --text-lg: 16px;
   --text-xl: 18px;
   --text-2xl: 24px;
@@ -70,8 +96,8 @@
   --z-panel: 20;
   --z-header: 30;
   --z-footer: 30;
-  --z-tooltip: 40;
   --z-dialog: 50;
+  --z-tooltip: 100;
 
   /* ─── Layout Sizes ─── */
   --rail-width: 52px;

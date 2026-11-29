@@ -1,3 +1,4 @@
+import { kdpData } from '../book/kdp-data';
 import { Document, TrimPresetSchema } from './index';
 
 const PRESET_DIMENSIONS: Record<Exclude<z.infer<typeof TrimPresetSchema>, 'custom'>, { widthMm: number; heightMm: number }> = {
@@ -25,9 +26,12 @@ export function createDocument(
 
   const now = new Date().toISOString();
 
+  const docId = typeof crypto !== 'undefined' && crypto.randomUUID ? `doc-${crypto.randomUUID()}` : `doc-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+  const pageId = typeof crypto !== 'undefined' && crypto.randomUUID ? `page-${crypto.randomUUID()}` : `page-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+
   return {
-    schemaVersion: 1,
-    id: `doc-${Date.now()}`,
+    schemaVersion: 2,
+    id: docId,
     meta: {
       name: 'Buku Baru',
       trim: {
@@ -35,7 +39,7 @@ export function createDocument(
         widthMm,
         heightMm,
       },
-      bleedMm: 3.175,
+      bleedMm: kdpData.bleedMm,
       paper: 'white',
       colorMode: 'grayscale',
       margins: {
@@ -44,12 +48,17 @@ export function createDocument(
         insideMm: 15.0,
         outsideMm: 12.7,
       },
+      pageNumbers: {
+        enabled: true,
+        fontSizePt: 9,
+        offsetMm: 8,
+      },
       createdAt: now,
       updatedAt: now,
     },
     pages: [
       {
-        id: `page-${Date.now()}-1`,
+        id: pageId,
         role: 'cover',
         elements: [],
       },

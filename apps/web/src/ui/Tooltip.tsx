@@ -19,7 +19,7 @@ export function Tooltip({ children, content, side = 'top', delayDuration = 300 }
             sideOffset={4}
             className={[
               'z-[var(--z-tooltip)]',
-              'px-2.5 py-1.5 rounded-[var(--radius-md)]',
+              'px-3 py-1 rounded-[var(--radius-md)]',
               'bg-[var(--color-text)] text-[var(--color-text-inverse)]',
               'text-[var(--text-xs)] font-medium leading-tight',
               'shadow-[var(--shadow-md)]',

@@ -4,6 +4,10 @@ import {
   deriveSeed,
   PropertyField,
   Element,
+  Document,
+  AlignDirection,
+  AlignTarget,
+  DistributeAxis,
 } from '@studio-hybrid/core';
 import { Icon } from '../ui/Icon';
 import {
@@ -18,15 +22,28 @@ import {
   ArrowUp,
   ArrowDown,
   ArrowDownToLine,
+  Group,
+  Ungroup,
+  Eye,
+  Bold,
+  Italic,
+  Underline,
+  Type,
+  ArrowUpRight,
+  MoveLeft,
+  LayoutGrid,
 } from 'lucide-react';
 import { i18n, t } from '../i18n';
 import { useDocumentStore } from '../store/documentStore';
+import { PositionControls } from './PositionControls';
 
 export interface FloatingToolbarProps {
   selectedElementId?: string | null;
+  selectedIds?: string[];
   activePageId?: string;
   document?: Document;
   element?: Element;
+  zoom?: number;
   onLock?: () => void;
   onDuplicate?: () => void;
   onDelete?: () => void;
@@ -44,13 +61,19 @@ export interface FloatingToolbarProps {
  */
 export function FloatingToolbar({
   selectedElementId,
+  selectedIds: propSelectedIds,
   activePageId,
   document: propDocument,
   element: propElement,
+  zoom,
   onLock,
   onDuplicate,
   onDelete,
 }: FloatingToolbarProps) {
+  const selectedIds = useMemo(() => {
+    if (propSelectedIds && propSelectedIds.length > 0) return propSelectedIds;
+    return selectedElementId ? [selectedElementId] : [];
+  }, [propSelectedIds, selectedElementId]);
   const hookDoc = useDocumentStore((state) => state.document);
   const currentDoc =
     propDocument ||
@@ -61,39 +84,75 @@ export function FloatingToolbar({
   const reorderElement = useDocumentStore((state) => state.reorderElement);
   const deleteElement = useDocumentStore((state) => state.deleteElement);
   const updateElement = useDocumentStore((state) => state.updateElement);
+  const groupElements = useDocumentStore((state) => state.groupElements);
+  const ungroupElement = useDocumentStore((state) => state.ungroupElement);
+  const alignSelection = useDocumentStore((state) => state.alignSelection);
+  const distributeSelection = useDocumentStore((state) => state.distributeSelection);
 
   const toolbarRef = useRef<HTMLDivElement | null>(null);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
-  const [pos, setPos] = useState<{ top: number; left: number } | null>(null);
+  const [isPositionOpen, setIsPositionOpen] = useState(false);
+  const [singleAlignTarget, setSingleAlignTarget] = useState<'safe-margin' | 'page'>('safe-margin');
+  const [multiAlignTarget, setMultiAlignTarget] = useState<AlignTarget>('selection');
+  const [pos, setPos] = useState<{
+    top: number;
+    left: number;
+    popoverAlign: 'left' | 'center' | 'right';
+  } | null>(null);
 
-  // Locate the element and its page
+  const primarySelectedId = selectedElementId || selectedIds[0] || null;
+
+  // Locate the primary element and its page (including cover page and group children)
   const selectionInfo = useMemo(() => {
     if (propElement) {
       return { element: propElement, pageId: activePageId || 'page-1' };
     }
-    if (!selectedElementId) return null;
+    if (!primarySelectedId) return null;
+
+    const findOnPage = (page: Document['pages'][number]) => {
+      const el = page.elements.find((e) => e.id === primarySelectedId);
+      if (el) return el;
+      for (const candidate of page.elements) {
+        if ('children' in candidate && Array.isArray(candidate.children)) {
+          const child = candidate.children.find((c) => c.id === primarySelectedId);
+          if (child) return child;
+        }
+      }
+      return undefined;
+    };
+
     if (activePageId) {
-      const page = currentDoc.pages.find((p) => p.id === activePageId);
-      const el = page?.elements.find((e) => e.id === selectedElementId);
-      if (el) return { element: el, pageId: activePageId };
+      const activePage =
+        currentDoc.cover && (activePageId === 'cover' || activePageId === currentDoc.cover.page.id)
+          ? currentDoc.cover.page
+          : currentDoc.pages.find((p) => p.id === activePageId);
+      if (activePage) {
+        const found = findOnPage(activePage);
+        if (found) return { element: found, pageId: activePage.id };
+      }
     }
-    for (const page of currentDoc.pages) {
-      const el = page.elements.find((e) => e.id === selectedElementId);
-      if (el) return { element: el, pageId: page.id };
+
+    const allPages = currentDoc.cover
+      ? [...currentDoc.pages, currentDoc.cover.page]
+      : currentDoc.pages;
+    for (const page of allPages) {
+      const found = findOnPage(page);
+      if (found) return { element: found, pageId: page.id };
     }
     return null;
-  }, [propElement, currentDoc.pages, selectedElementId, activePageId]);
+  }, [propElement, currentDoc.pages, currentDoc.cover, primarySelectedId, activePageId]);
 
   const definition = useMemo(() => {
-    if (!selectionInfo) return undefined;
+    if (!selectionInfo || selectedIds.length > 1) return undefined;
     return getElementDefinition(selectionInfo.element);
-  }, [selectionInfo]);
+  }, [selectionInfo, selectedIds.length]);
 
   const isLocked = Boolean(selectionInfo?.element.locked);
+  const activeAlignTarget: AlignTarget = selectedIds.length >= 2 ? multiAlignTarget : singleAlignTarget;
 
   // Position calculation: coordinates in screen/viewport space
   useEffect(() => {
-    if (!selectedElementId || !selectionInfo) {
+    if (!primarySelectedId || !selectionInfo) {
       setPos(null);
       return;
     }
@@ -101,11 +160,11 @@ export function FloatingToolbar({
     const updatePosition = () => {
       const doc = typeof window !== 'undefined' ? window.document : null;
       const workspace = doc ? doc.querySelector('[data-testid="shell-canvas-workspace"]') : null;
-      const elementDom = doc ? doc.querySelector(`[data-element-id="${selectedElementId}"]`) : null;
+      const elementDom = doc ? doc.querySelector(`[data-element-id="${primarySelectedId}"]`) : null;
       const toolbar = toolbarRef.current;
 
       if (!workspace || !toolbar) {
-        setPos({ top: 16, left: 200 });
+        setPos({ top: 16, left: 200, popoverAlign: 'center' });
         return;
       }
 
@@ -117,14 +176,55 @@ export function FloatingToolbar({
       if (elementDom) {
         targetRect = elementDom.getBoundingClientRect();
       } else {
-        targetRect = {
-          top: workspaceRect.top + 60,
-          bottom: workspaceRect.top + 100,
-          left: workspaceRect.left + workspaceRect.width / 2 - 50,
-          right: workspaceRect.left + workspaceRect.width / 2 + 50,
-          width: 100,
-          height: 40,
-        };
+        const lookupIds = new Set<string>(selectedIds);
+        if ('children' in selectionInfo.element && Array.isArray(selectionInfo.element.children)) {
+          const collect = (els: Element[]) => {
+            for (const c of els) {
+              lookupIds.add(c.id);
+              if ('children' in c && Array.isArray(c.children)) {
+                collect(c.children);
+              }
+            }
+          };
+          collect(selectionInfo.element.children);
+        }
+
+        const childRects: DOMRect[] = [];
+        if (doc) {
+          for (const id of lookupIds) {
+            const nodes = doc.querySelectorAll(`[data-element-id="${id}"]`);
+            nodes.forEach((n) => {
+              const r = n.getBoundingClientRect();
+              if (r.width > 0 || r.height > 0) {
+                childRects.push(r);
+              }
+            });
+          }
+        }
+
+        if (childRects.length > 0) {
+          const minLeft = Math.min(...childRects.map((r) => r.left));
+          const minTop = Math.min(...childRects.map((r) => r.top));
+          const maxRight = Math.max(...childRects.map((r) => r.right));
+          const maxBottom = Math.max(...childRects.map((r) => r.bottom));
+          targetRect = {
+            top: minTop,
+            bottom: maxBottom,
+            left: minLeft,
+            right: maxRight,
+            width: maxRight - minLeft,
+            height: maxBottom - minTop,
+          };
+        } else {
+          targetRect = {
+            top: workspaceRect.top + 60,
+            bottom: workspaceRect.top + 100,
+            left: workspaceRect.left + workspaceRect.width / 2 - 50,
+            right: workspaceRect.left + workspaceRect.width / 2 + 50,
+            width: 100,
+            height: 40,
+          };
+        }
       }
 
       const GAP = 8;
@@ -150,7 +250,16 @@ export function FloatingToolbar({
       const maxLeft = Math.max(minLeft, workspace.scrollLeft + workspaceRect.width - toolbarRect.width - GAP);
       left = Math.max(minLeft, Math.min(left, maxLeft));
 
-      setPos({ top: Math.round(top), left: Math.round(left) });
+      const leftClearance = left - workspace.scrollLeft;
+      const rightClearance = workspace.scrollLeft + workspaceRect.width - (left + toolbarRect.width);
+      const popoverAlign: 'left' | 'center' | 'right' =
+        leftClearance < 120 && rightClearance >= leftClearance
+          ? 'left'
+          : rightClearance < 120
+            ? 'right'
+            : 'center';
+
+      setPos({ top: Math.round(top), left: Math.round(left), popoverAlign });
     };
 
     updatePosition();
@@ -163,37 +272,39 @@ export function FloatingToolbar({
       workspace?.removeEventListener('scroll', updatePosition);
     };
   }, [
-    selectedElementId,
-    selectionInfo?.element.x,
-    selectionInfo?.element.y,
-    selectionInfo?.element.w,
-    selectionInfo?.element.h,
+    primarySelectedId,
+    selectedIds,
+    selectionInfo,
     currentDoc.pages,
+    currentDoc.cover,
+    zoom,
   ]);
 
-  // Keyboard navigation: Close layer menu on Escape
+  // Keyboard navigation: Close open menus on Escape
   useEffect(() => {
-    if (!isMenuOpen) return;
+    if (!isMenuOpen && !isPositionOpen) return;
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         setIsMenuOpen(false);
+        setIsPositionOpen(false);
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isMenuOpen]);
+  }, [isMenuOpen, isPositionOpen]);
 
-  // Click outside to close menu
+  // Click outside to close menus
   useEffect(() => {
-    if (!isMenuOpen) return;
+    if (!isMenuOpen && !isPositionOpen) return;
     const handleClickOutside = (e: MouseEvent) => {
       if (toolbarRef.current && !toolbarRef.current.contains(e.target as Node)) {
         setIsMenuOpen(false);
+        setIsPositionOpen(false);
       }
     };
     window.addEventListener('mousedown', handleClickOutside);
     return () => window.removeEventListener('mousedown', handleClickOutside);
-  }, [isMenuOpen]);
+  }, [isMenuOpen, isPositionOpen]);
 
   // Handlers for universal actions
   const handleToggleLock = () => {
@@ -201,7 +312,9 @@ export function FloatingToolbar({
       onLock();
       return;
     }
-    if (selectionInfo) {
+    if (selectedIds.length > 1) {
+      toggleLock(selectedIds);
+    } else if (selectionInfo) {
       toggleLock(selectionInfo.element.id);
     }
   };
@@ -230,6 +343,72 @@ export function FloatingToolbar({
     if (selectionInfo && !isLocked) {
       reorderElement(selectionInfo.pageId, selectionInfo.element.id, direction);
       setIsMenuOpen(false);
+    }
+  };
+
+  const handleAlign = (direction: AlignDirection) => {
+    const pageId = selectionInfo?.pageId || activePageId;
+    if (pageId) {
+      alignSelection(pageId, direction, activeAlignTarget);
+    }
+  };
+
+  const handleDistribute = (axis: DistributeAxis) => {
+    const pageId = selectionInfo?.pageId || activePageId;
+    if (pageId) {
+      distributeSelection(pageId, axis);
+    }
+  };
+
+  const handleAlignTargetChange = (nextTarget: AlignTarget) => {
+    if (selectedIds.length >= 2) {
+      setMultiAlignTarget(nextTarget);
+    } else if (nextTarget === 'safe-margin' || nextTarget === 'page') {
+      setSingleAlignTarget(nextTarget);
+    }
+  };
+
+  // Grouping handlers
+  const activeGroupPage = useMemo(() => {
+    if (
+      currentDoc.cover &&
+      (activePageId === 'cover' || activePageId === currentDoc.cover.page.id)
+    ) {
+      return currentDoc.cover.page;
+    }
+    return currentDoc.pages.find((p) => p.id === activePageId);
+  }, [currentDoc.pages, currentDoc.cover, activePageId]);
+
+  const canGroup = useMemo(() => {
+    if (selectedIds.length < 2) return false;
+    if (!activeGroupPage) return false;
+    const selectedElements = activeGroupPage.elements.filter((el) => selectedIds.includes(el.id));
+    return (
+      selectedElements.length === selectedIds.length &&
+      !selectedElements.some((el) => {
+        const def = getElementDefinition(el);
+        return el.locked || (def && def.capabilities.isGroup);
+      })
+    );
+  }, [selectedIds, activeGroupPage]);
+
+  const canUngroup = useMemo(() => {
+    if (selectedIds.length !== 1) return false;
+    const el = activeGroupPage?.elements.find((e) => e.id === selectedIds[0]);
+    if (!el) return false;
+    const def = getElementDefinition(el);
+    return def && def.capabilities.isGroup && !el.locked;
+  }, [selectedIds, activeGroupPage]);
+
+  const handleGroup = () => {
+    if (activePageId && canGroup) {
+      groupElements(activePageId, selectedIds);
+    }
+  };
+
+  const handleUngroup = () => {
+    if (activePageId && canUngroup) {
+      ungroupElement(activePageId, selectedIds[0]);
     }
   };
 
@@ -264,7 +443,7 @@ export function FloatingToolbar({
                 [field.key]: e.target.value,
               } as Partial<Element>);
             }}
-            className="h-7 px-2 text-[12px] bg-[var(--color-surface)] border border-[var(--color-border)] rounded-[var(--radius-md)] text-[var(--color-text)] hover:bg-[var(--color-surface-muted)] disabled:opacity-40 disabled:pointer-events-none transition duration-[var(--transition-fast)] focus:outline-none focus:ring-1 focus:ring-[var(--color-primary)]"
+            className="h-10 px-3 text-[var(--text-sm)] bg-[var(--color-surface)] border border-[var(--color-border-muted)] rounded-[var(--radius-md)] text-[var(--color-text)] hover:bg-[var(--color-surface-muted)] disabled:opacity-40 disabled:pointer-events-none transition duration-[var(--transition-fast)] focus:outline-none focus:ring-1 focus:ring-[var(--color-primary)]"
           >
             {field.options?.map((opt) => (
               <option key={opt.value} value={opt.value}>
@@ -289,7 +468,7 @@ export function FloatingToolbar({
                 [field.key]: e.target.value,
               } as Partial<Element>);
             }}
-            className="w-7 h-7 p-0.5 rounded-[var(--radius-md)] border border-[var(--color-border)] cursor-pointer disabled:opacity-40 disabled:pointer-events-none bg-transparent"
+            className="w-10 h-10 p-1.5 rounded-[var(--radius-md)] border border-[var(--color-border-muted)] cursor-pointer disabled:opacity-40 disabled:pointer-events-none bg-transparent"
           />
         );
       } else if (field.kind === 'switch') {
@@ -308,13 +487,42 @@ export function FloatingToolbar({
                 [field.key]: !isActive,
               } as Partial<Element>);
             }}
-            className={`w-7 h-7 flex items-center justify-center rounded-[var(--radius-md)] border transition duration-[var(--transition-fast)] disabled:opacity-40 disabled:pointer-events-none ${
+            className={`w-10 h-10 flex items-center justify-center rounded-[var(--radius-md)] border transition duration-[var(--transition-fast)] disabled:opacity-40 disabled:pointer-events-none ${
               isActive
-                ? 'bg-[var(--color-primary-subtle,#e0e7ff)] text-[var(--color-primary,#4338ca)] border-[var(--color-primary,#6366f1)]'
-                : 'bg-[var(--color-surface)] text-[var(--color-text-muted)] border-[var(--color-border)] hover:bg-[var(--color-surface-muted)] hover:text-[var(--color-text)]'
+                ? 'bg-[var(--color-primary-surface)] text-[var(--color-primary)] border-[var(--color-primary-border)]'
+                : 'bg-[var(--color-surface)] text-[var(--color-text-muted)] border-[var(--color-border-muted)] hover:bg-[var(--color-surface-muted)] hover:text-[var(--color-text)]'
             }`}
           >
-            <span className="text-[12px] font-bold">B</span>
+            {field.icon &&
+            {
+              Bold,
+              Italic,
+              Underline,
+              Type,
+              ArrowUpRight,
+              MoveLeft,
+            }[field.icon] ? (
+              <Icon
+                icon={
+                  (
+                    {
+                      Bold,
+                      Italic,
+                      Underline,
+                      Type,
+                      ArrowUpRight,
+                      MoveLeft,
+                    } as Record<string, typeof Bold>
+                  )[field.icon]
+                }
+                size={18}
+                label={fieldLabel}
+              />
+            ) : (
+              <span className="text-[var(--text-base)] font-bold">
+                {fieldLabel.charAt(0).toUpperCase()}
+              </span>
+            )}
           </button>
         );
       } else if (field.kind === 'slider' || field.kind === 'number') {
@@ -336,7 +544,7 @@ export function FloatingToolbar({
                 [field.key]: Number(e.target.value),
               } as Partial<Element>);
             }}
-            className="w-14 h-7 px-1.5 text-[12px] text-center bg-[var(--color-surface)] border border-[var(--color-border)] rounded-[var(--radius-md)] text-[var(--color-text)] disabled:opacity-40 disabled:pointer-events-none focus:outline-none focus:ring-1 focus:ring-[var(--color-primary)]"
+            className="w-16 h-10 px-2 text-[var(--text-sm)] text-center bg-[var(--color-surface)] border border-[var(--color-border-muted)] rounded-[var(--radius-md)] text-[var(--color-text)] disabled:opacity-40 disabled:pointer-events-none focus:outline-none focus:ring-1 focus:ring-[var(--color-primary)]"
           />
         );
       } else {
@@ -355,7 +563,7 @@ export function FloatingToolbar({
                 [field.key]: e.target.value,
               } as Partial<Element>);
             }}
-            className="w-24 h-7 px-2 text-[12px] bg-[var(--color-surface)] border border-[var(--color-border)] rounded-[var(--radius-md)] text-[var(--color-text)] disabled:opacity-40 disabled:pointer-events-none focus:outline-none focus:ring-1 focus:ring-[var(--color-primary)]"
+            className="w-32 h-10 px-3 text-[var(--text-sm)] bg-[var(--color-surface)] border border-[var(--color-border-muted)] rounded-[var(--radius-md)] text-[var(--color-text)] disabled:opacity-40 disabled:pointer-events-none focus:outline-none focus:ring-1 focus:ring-[var(--color-primary)]"
           />
         );
       }
@@ -378,9 +586,9 @@ export function FloatingToolbar({
               flipH: !current,
             } as Partial<Element>);
           }}
-          className="w-7 h-7 flex items-center justify-center rounded-[var(--radius-md)] hover:bg-[var(--color-surface-muted)] text-[var(--color-text-muted)] hover:text-[var(--color-text)] disabled:opacity-40 disabled:pointer-events-none transition duration-[var(--transition-fast)]"
+          className="w-10 h-10 flex items-center justify-center rounded-[var(--radius-md)] hover:bg-[var(--color-surface-muted)] text-[var(--color-text-muted)] hover:text-[var(--color-text)] disabled:opacity-40 disabled:pointer-events-none transition duration-[var(--transition-fast)]"
         >
-          <Icon icon={FlipHorizontal} size={14} label={i18n.toolbar.flipH} />
+          <Icon icon={FlipHorizontal} size={18} label={i18n.toolbar.flipH} />
         </button>
       );
     }
@@ -404,9 +612,9 @@ export function FloatingToolbar({
               opacity: next,
             });
           }}
-          className="h-7 px-1.5 flex items-center justify-center rounded-[var(--radius-md)] border border-[var(--color-border)] hover:bg-[var(--color-surface-muted)] text-[var(--color-text)] disabled:opacity-40 disabled:pointer-events-none transition duration-[var(--transition-fast)]"
+          className="h-10 px-3 flex items-center justify-center rounded-[var(--radius-md)] border border-[var(--color-border-muted)] hover:bg-[var(--color-surface-muted)] text-[var(--color-text)] disabled:opacity-40 disabled:pointer-events-none transition duration-[var(--transition-fast)]"
         >
-          <span className="text-[11px] font-medium leading-none">
+          <span className="text-[var(--text-sm)] font-medium leading-none">
             {Math.round(currentOpacity * 100)}%
           </span>
         </button>
@@ -429,16 +637,53 @@ export function FloatingToolbar({
             const currentParams = (selectionInfo.element as Record<string, unknown>).params as
               | Record<string, unknown>
               | undefined;
-            const currentSeed = Number(currentParams?.seed ?? 1000);
-            const nextSeed = deriveSeed(currentSeed + 1);
+            const currentSeed = Number(
+              (selectionInfo.element as Record<string, unknown>).seed ??
+              currentParams?.seed ??
+              1000
+            );
+            const nextSeed = deriveSeed(currentSeed + 1, 'reseed');
             updateElement(selectionInfo.pageId, selectionInfo.element.id, {
+              seed: nextSeed,
               params: { ...(currentParams || {}), seed: nextSeed },
             } as Partial<Element>);
           }}
-          className="h-7 px-2 flex items-center justify-center space-x-1 rounded-[var(--radius-md)] bg-[var(--color-surface-muted)] hover:bg-[var(--color-border)] text-[var(--color-text)] disabled:opacity-40 disabled:pointer-events-none transition duration-[var(--transition-fast)]"
+          className="h-10 px-3 flex items-center justify-center space-x-2 rounded-[var(--radius-md)] bg-[var(--color-surface-muted)] hover:bg-[var(--color-border-muted)] text-[var(--color-text)] disabled:opacity-40 disabled:pointer-events-none transition duration-[var(--transition-fast)]"
         >
-          <Icon icon={Sparkles} size={13} label={engineLabel} />
-          <span className="text-[11px] font-medium leading-none">{engineLabel}</span>
+          <Icon icon={Sparkles} size={16} label={engineLabel} />
+          <span className="text-[var(--text-sm)] font-medium leading-none">{engineLabel}</span>
+        </button>
+      );
+    }
+
+    // 5. Solution key capability: Tampilkan jawaban (F2-12)
+    if (caps.solutionKey) {
+      const showSolution = Boolean((selectionInfo.element as Record<string, unknown>).showSolution);
+      const solutionLabel = showSolution ? 'Sembunyikan jawaban' : 'Tampilkan jawaban';
+      controls.push(
+        <button
+          key="cap-solution-key"
+          type="button"
+          data-testid="control-solution-key"
+          data-type-specific="true"
+          disabled={isLocked}
+          aria-label={solutionLabel}
+          title={solutionLabel}
+          onClick={() => {
+            updateElement(selectionInfo.pageId, selectionInfo.element.id, {
+              showSolution: !showSolution,
+            } as Partial<Element>);
+          }}
+          className={`h-10 px-3 flex items-center justify-center space-x-2 rounded-[var(--radius-md)] border border-[var(--color-border-muted)] transition duration-[var(--transition-fast)] ${
+            showSolution
+              ? 'bg-[var(--color-primary)] text-[var(--color-primary-contrast)]'
+              : 'bg-[var(--color-surface-muted)] hover:bg-[var(--color-border-muted)] text-[var(--color-text)]'
+          } disabled:opacity-40 disabled:pointer-events-none`}
+        >
+          <Icon icon={Eye} size={16} label={solutionLabel} />
+          <span className="text-[var(--text-sm)] font-medium leading-none">
+            {solutionLabel}
+          </span>
         </button>
       );
     }
@@ -447,7 +692,7 @@ export function FloatingToolbar({
     return controls.slice(0, 6);
   }, [selectionInfo, definition, isLocked, updateElement]);
 
-  const hasSelection = Boolean(selectedElementId && selectionInfo);
+  const hasSelection = Boolean(primarySelectedId && selectionInfo);
 
   const stylePosition: React.CSSProperties = pos
     ? {
@@ -471,18 +716,102 @@ export function FloatingToolbar({
       role="toolbar"
       aria-label="Floating Toolbar"
       style={stylePosition}
-      className="z-[var(--z-panel,20)] bg-[var(--color-surface-raised)] border border-[var(--color-border)] rounded-[var(--radius-lg)] p-1 flex items-center space-x-1.5 shadow-[var(--shadow-md)] text-[var(--color-text)] select-none whitespace-nowrap"
+      className="h-12 z-[var(--z-tooltip)] bg-[var(--color-surface)] border border-[var(--color-border-muted)] rounded-[var(--radius-full)] px-3 flex items-center space-x-2 shadow-[var(--shadow-md)] text-[var(--color-text)] select-none whitespace-nowrap"
     >
       {/* Type-Specific Controls (Max 6) */}
-      {typeSpecificControls.length > 0 && (
+      {typeSpecificControls.length > 0 && selectedIds.length <= 1 && (
         <>
           <div className="flex items-center space-x-1">{typeSpecificControls}</div>
-          <div className="w-px h-4 bg-[var(--color-border)] mx-0.5" />
+          <div className="w-px h-4 bg-[var(--color-border-muted)] mx-0.5" />
         </>
       )}
 
-      {/* Universal Capsule: Lock/Unlock, Duplicate, Layer Order, Delete */}
+      {/* Group / Ungroup Actions (5B) */}
+      {(canGroup || canUngroup) && (
+        <>
+          <div className="flex items-center space-x-1">
+            {canGroup && (
+              <button
+                type="button"
+                data-testid="toolbar-btn-group"
+                onClick={handleGroup}
+                aria-label="Grup"
+                title="Grup"
+                className="h-10 px-3 flex items-center space-x-2 rounded-[var(--radius-md)] hover:bg-[var(--color-surface-muted)] text-[var(--color-text)] transition duration-[var(--transition-fast)]"
+              >
+                <Icon icon={Group} size={18} label="Grup" />
+                <span className="text-[var(--text-sm)] font-medium">Grup</span>
+              </button>
+            )}
+            {canUngroup && (
+              <button
+                type="button"
+                data-testid="toolbar-btn-ungroup"
+                onClick={handleUngroup}
+                aria-label="Pisahkan"
+                title="Pisahkan"
+                className="h-10 px-3 flex items-center space-x-2 rounded-[var(--radius-md)] hover:bg-[var(--color-surface-muted)] text-[var(--color-text)] transition duration-[var(--transition-fast)]"
+              >
+                <Icon icon={Ungroup} size={18} label="Pisahkan" />
+                <span className="text-[var(--text-sm)] font-medium">Pisahkan</span>
+              </button>
+            )}
+          </div>
+          <div className="w-px h-4 bg-[var(--color-border-muted)] mx-0.5" />
+        </>
+      )}
+
+      {/* Universal Capsule: Position, Lock/Unlock, Duplicate, Layer Order, Delete */}
       <div className="flex items-center space-x-1">
+        {/* Position Popover (Align & Distribute) */}
+        <div className="relative">
+          <button
+            type="button"
+            data-testid="toolbar-btn-position"
+            onClick={() => {
+              setIsPositionOpen((prev) => !prev);
+              setIsMenuOpen(false);
+            }}
+            disabled={!hasSelection || (selectedIds.length <= 1 && isLocked)}
+            aria-label={i18n.toolbar.position}
+            title={i18n.toolbar.position}
+            aria-haspopup="dialog"
+            aria-expanded={isPositionOpen}
+            className={`h-10 px-2 flex items-center gap-1.5 rounded-[var(--radius-md)] transition duration-[var(--transition-fast)] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] disabled:opacity-40 disabled:pointer-events-none ${
+              isPositionOpen
+                ? 'bg-[var(--color-primary-surface)] text-[var(--color-primary)] border border-[var(--color-primary-border)]'
+                : 'hover:bg-[var(--color-surface-muted)] text-[var(--color-text)]'
+            }`}
+          >
+            <Icon icon={LayoutGrid} size={16} label={i18n.toolbar.position} />
+            <span className="text-[var(--text-xs)] font-medium">{i18n.toolbar.position}</span>
+          </button>
+
+          {isPositionOpen && (
+            <div
+              data-testid="position-popover"
+              role="dialog"
+              aria-label={i18n.toolbar.position}
+              className={`absolute top-full mt-2 w-60 bg-[var(--color-surface-raised)] border border-[var(--color-border-muted)] rounded-[var(--radius-lg)] shadow-[var(--shadow-lg)] p-3 z-30 ${
+                pos?.popoverAlign === 'left'
+                  ? 'left-0'
+                  : pos?.popoverAlign === 'right'
+                    ? 'right-0'
+                    : 'left-1/2 -translate-x-1/2'
+              }`}
+            >
+              <PositionControls
+                selectedCount={selectedIds.length || (hasSelection ? 1 : 0)}
+                disabled={selectedIds.length <= 1 && isLocked}
+                target={activeAlignTarget}
+                onTargetChange={handleAlignTargetChange}
+                onAlign={handleAlign}
+                onDistribute={handleDistribute}
+              />
+            </div>
+          )}
+        </div>
+
         {/* Lock / Unlock */}
         <button
           type="button"
@@ -491,15 +820,15 @@ export function FloatingToolbar({
           disabled={!hasSelection}
           aria-label={isLocked ? i18n.toolbar.unlock : i18n.toolbar.lock}
           title={isLocked ? i18n.toolbar.unlock : i18n.toolbar.lock}
-          className={`w-7 h-7 flex items-center justify-center rounded-[var(--radius-md)] transition duration-[var(--transition-fast)] ${
+          className={`w-10 h-10 flex items-center justify-center rounded-[var(--radius-md)] transition duration-[var(--transition-fast)] ${
             isLocked
-              ? 'bg-[var(--color-warning-subtle,#fef3c7)] text-[var(--color-warning,#d97706)] hover:bg-[var(--color-warning-subtle,#fef3c7)]/80'
+              ? 'bg-[var(--color-warning-surface)] text-[var(--color-warning)] hover:bg-[var(--color-warning-surface-hover)]'
               : 'hover:bg-[var(--color-surface-muted)] text-[var(--color-text-muted)] hover:text-[var(--color-text)]'
           } disabled:opacity-40 disabled:pointer-events-none`}
         >
           <Icon
             icon={isLocked ? Unlock : Lock}
-            size={14}
+            size={18}
             label={isLocked ? i18n.toolbar.unlock : i18n.toolbar.lock}
           />
         </button>
@@ -512,9 +841,9 @@ export function FloatingToolbar({
           disabled={!hasSelection || isLocked}
           aria-label={i18n.toolbar.duplicate}
           title={i18n.toolbar.duplicate}
-          className="w-7 h-7 flex items-center justify-center rounded-[var(--radius-md)] hover:bg-[var(--color-surface-muted)] text-[var(--color-text-muted)] hover:text-[var(--color-text)] disabled:opacity-40 disabled:pointer-events-none transition duration-[var(--transition-fast)]"
+          className="w-10 h-10 flex items-center justify-center rounded-[var(--radius-md)] hover:bg-[var(--color-surface-muted)] text-[var(--color-text-muted)] hover:text-[var(--color-text)] disabled:opacity-40 disabled:pointer-events-none transition duration-[var(--transition-fast)]"
         >
-          <Icon icon={Copy} size={14} label={i18n.toolbar.duplicate} />
+          <Icon icon={Copy} size={18} label={i18n.toolbar.duplicate} />
         </button>
 
         {/* Layer Order Menu ("•••") */}
@@ -522,15 +851,18 @@ export function FloatingToolbar({
           <button
             type="button"
             data-testid="toolbar-btn-layer-order"
-            onClick={() => setIsMenuOpen((prev) => !prev)}
+            onClick={() => {
+              setIsMenuOpen((prev) => !prev);
+              setIsPositionOpen(false);
+            }}
             disabled={!hasSelection || isLocked}
             aria-label={i18n.toolbar.layerOrder}
             title={i18n.toolbar.layerOrder}
             aria-haspopup="menu"
             aria-expanded={isMenuOpen}
-            className="w-7 h-7 flex items-center justify-center rounded-[var(--radius-md)] hover:bg-[var(--color-surface-muted)] text-[var(--color-text-muted)] hover:text-[var(--color-text)] disabled:opacity-40 disabled:pointer-events-none transition duration-[var(--transition-fast)]"
+            className="w-10 h-10 flex items-center justify-center rounded-[var(--radius-md)] hover:bg-[var(--color-surface-muted)] text-[var(--color-text-muted)] hover:text-[var(--color-text)] disabled:opacity-40 disabled:pointer-events-none transition duration-[var(--transition-fast)]"
           >
-            <Icon icon={MoreHorizontal} size={14} label={i18n.toolbar.layerOrder} />
+            <Icon icon={MoreHorizontal} size={18} label={i18n.toolbar.layerOrder} />
           </button>
 
           {isMenuOpen && (
@@ -538,7 +870,7 @@ export function FloatingToolbar({
               data-testid="layer-order-menu"
               role="menu"
               aria-label={i18n.toolbar.layerOrder}
-              className="absolute left-0 top-full mt-1.5 w-44 bg-[var(--color-surface-raised)] border border-[var(--color-border)] rounded-[var(--radius-md)] shadow-[var(--shadow-lg)] p-1 z-30 flex flex-col space-y-0.5"
+              className="absolute left-0 top-full mt-1.5 w-44 bg-[var(--color-surface-raised)] border border-[var(--color-border-muted)] rounded-[var(--radius-md)] shadow-[var(--shadow-lg)] p-1 z-30 flex flex-col space-y-0.5"
             >
               <button
                 type="button"
@@ -546,7 +878,7 @@ export function FloatingToolbar({
                 role="menuitem"
                 aria-label={i18n.toolbar.bringToFront}
                 onClick={() => handleReorder('front')}
-                className="w-full flex items-center space-x-2 px-2 py-1.5 text-[12px] text-left text-[var(--color-text)] hover:bg-[var(--color-surface-muted)] rounded-[var(--radius-sm)] transition duration-[var(--transition-fast)]"
+                className="w-full flex items-center space-x-2 px-2 py-1.5 text-[var(--text-xs-mid)] text-left text-[var(--color-text)] hover:bg-[var(--color-surface-muted)] rounded-[var(--radius-sm)] transition duration-[var(--transition-fast)]"
               >
                 <Icon icon={ArrowUpToLine} size={14} label={i18n.toolbar.bringToFront} />
                 <span>{i18n.toolbar.bringToFront}</span>
@@ -557,7 +889,7 @@ export function FloatingToolbar({
                 role="menuitem"
                 aria-label={i18n.toolbar.bringForward}
                 onClick={() => handleReorder('forward')}
-                className="w-full flex items-center space-x-2 px-2 py-1.5 text-[12px] text-left text-[var(--color-text)] hover:bg-[var(--color-surface-muted)] rounded-[var(--radius-sm)] transition duration-[var(--transition-fast)]"
+                className="w-full flex items-center space-x-2 px-2 py-1.5 text-[var(--text-xs-mid)] text-left text-[var(--color-text)] hover:bg-[var(--color-surface-muted)] rounded-[var(--radius-sm)] transition duration-[var(--transition-fast)]"
               >
                 <Icon icon={ArrowUp} size={14} label={i18n.toolbar.bringForward} />
                 <span>{i18n.toolbar.bringForward}</span>
@@ -568,7 +900,7 @@ export function FloatingToolbar({
                 role="menuitem"
                 aria-label={i18n.toolbar.sendBackward}
                 onClick={() => handleReorder('backward')}
-                className="w-full flex items-center space-x-2 px-2 py-1.5 text-[12px] text-left text-[var(--color-text)] hover:bg-[var(--color-surface-muted)] rounded-[var(--radius-sm)] transition duration-[var(--transition-fast)]"
+                className="w-full flex items-center space-x-2 px-2 py-1.5 text-[var(--text-xs-mid)] text-left text-[var(--color-text)] hover:bg-[var(--color-surface-muted)] rounded-[var(--radius-sm)] transition duration-[var(--transition-fast)]"
               >
                 <Icon icon={ArrowDown} size={14} label={i18n.toolbar.sendBackward} />
                 <span>{i18n.toolbar.sendBackward}</span>
@@ -579,7 +911,7 @@ export function FloatingToolbar({
                 role="menuitem"
                 aria-label={i18n.toolbar.sendToBack}
                 onClick={() => handleReorder('back')}
-                className="w-full flex items-center space-x-2 px-2 py-1.5 text-[12px] text-left text-[var(--color-text)] hover:bg-[var(--color-surface-muted)] rounded-[var(--radius-sm)] transition duration-[var(--transition-fast)]"
+                className="w-full flex items-center space-x-2 px-2 py-1.5 text-[var(--text-xs-mid)] text-left text-[var(--color-text)] hover:bg-[var(--color-surface-muted)] rounded-[var(--radius-sm)] transition duration-[var(--transition-fast)]"
               >
                 <Icon icon={ArrowDownToLine} size={14} label={i18n.toolbar.sendToBack} />
                 <span>{i18n.toolbar.sendToBack}</span>
@@ -596,9 +928,9 @@ export function FloatingToolbar({
           disabled={!hasSelection || isLocked}
           aria-label={i18n.toolbar.delete}
           title={i18n.toolbar.delete}
-          className="w-7 h-7 flex items-center justify-center rounded-[var(--radius-md)] hover:bg-[var(--color-danger)]/10 text-[var(--color-danger)] disabled:opacity-40 disabled:pointer-events-none transition duration-[var(--transition-fast)]"
+          className="w-10 h-10 flex items-center justify-center rounded-[var(--radius-md)] hover:bg-[var(--color-danger-surface)] text-[var(--color-danger)] disabled:opacity-40 disabled:pointer-events-none transition duration-[var(--transition-fast)]"
         >
-          <Icon icon={Trash2} size={14} label={i18n.toolbar.delete} />
+          <Icon icon={Trash2} size={18} label={i18n.toolbar.delete} />
         </button>
       </div>
     </div>

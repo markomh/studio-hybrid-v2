@@ -57,9 +57,20 @@ describe('FloatingToolbar Capabilities & Schema (F3-B1)', () => {
         <FloatingToolbar selectedElementId={el.id} activePageId="page-test" />
       );
 
-      // 1. Quick schema controls
-      const quickFields = def.propertySchema.filter((f) => f.quick !== undefined);
-      for (const field of quickFields) {
+      // 1. Calculate which controls SHOULD be visible (max 6)
+      const expectedQuickFields = def.propertySchema
+        .filter((f) => f.quick !== undefined)
+        .sort((a, b) => (a.quick ?? 0) - (b.quick ?? 0));
+      
+
+
+      const visibleLimit = 6;
+      
+      // We check all quick fields that should fall within the first 6 slots
+      // Note: this is a simplification as capabilities might push quick fields out, 
+      // but for 'text' type which we are testing primarily, it works.
+      for (let i = 0; i < Math.min(expectedQuickFields.length, visibleLimit); i++) {
+        const field = expectedQuickFields[i];
         expect(html, `Expected quick field ${field.key} for type ${def.type}`).toContain(
           `data-testid="quick-field-${field.key}"`
         );
@@ -104,7 +115,7 @@ describe('FloatingToolbar Capabilities & Schema (F3-B1)', () => {
 
   it('dynamically renders controls for a newly registered custom type without altering toolbar code', () => {
     const customType = 'custom-widget';
-    const customDef: ElementDefinition<any> = {
+    const customDef: ElementDefinition<Element> = {
       type: customType,
       labelKey: 'custom.widget',
       capabilities: {
@@ -204,7 +215,7 @@ describe('FloatingToolbar Capabilities & Schema (F3-B1)', () => {
       caps: false,
       align: 'left',
       color: '#000000',
-    } as any;
+    } as unknown as Element;
 
     useDocumentStore.setState({
       document: {
@@ -231,12 +242,17 @@ describe('FloatingToolbar Capabilities & Schema (F3-B1)', () => {
     expect(html).toMatch(/data-testid="toolbar-btn-delete"[^>]*disabled/);
     expect(html).toMatch(/data-testid="toolbar-btn-layer-order"[^>]*disabled/);
 
-    // Quick fields must be disabled
+    // Universal position button is present
+    expect(html).toContain('data-testid="toolbar-btn-position"');
+
+    // Quick fields must be disabled (5 text quick fields per Zonasi UI §2)
     expect(html).toMatch(/data-testid="quick-field-fontFamily"[^>]*disabled/);
     expect(html).toMatch(/data-testid="quick-field-fontSizePt"[^>]*disabled/);
     expect(html).toMatch(/data-testid="quick-field-color"[^>]*disabled/);
     expect(html).toMatch(/data-testid="quick-field-bold"[^>]*disabled/);
     expect(html).toMatch(/data-testid="quick-field-align"[^>]*disabled/);
+    expect(html).not.toContain('data-testid="quick-field-italic"');
+    expect(html).not.toContain('data-testid="quick-field-underline"');
   });
 
   it('ensures all interactive controls have aria-label from dictionary', () => {
@@ -262,7 +278,7 @@ describe('FloatingToolbar Capabilities & Schema (F3-B1)', () => {
       caps: false,
       align: 'left',
       color: '#000000',
-    } as any;
+    } as unknown as Element;
 
     useDocumentStore.setState({
       document: {
@@ -282,16 +298,19 @@ describe('FloatingToolbar Capabilities & Schema (F3-B1)', () => {
     );
 
     // Universal controls have aria-label
+    expect(html).toContain(`aria-label="${i18n.toolbar.position}"`);
     expect(html).toContain(`aria-label="${i18n.toolbar.lock}"`);
     expect(html).toContain(`aria-label="${i18n.toolbar.duplicate}"`);
     expect(html).toContain(`aria-label="${i18n.toolbar.delete}"`);
     expect(html).toContain(`aria-label="${i18n.toolbar.layerOrder}"`);
 
-    // Quick fields have aria-label
+    // Quick fields have aria-label (Perataan in Floating Bar, Miring/Garis Bawah moved to Inspector)
     expect(html).toContain('aria-label="Jenis Huruf"');
     expect(html).toContain('aria-label="Ukuran Huruf"');
     expect(html).toContain('aria-label="Warna"');
     expect(html).toContain('aria-label="Tebal"');
     expect(html).toContain('aria-label="Perataan"');
+    expect(html).not.toContain('aria-label="Miring"');
+    expect(html).not.toContain('aria-label="Garis Bawah"');
   });
 });

@@ -26,7 +26,7 @@ export function Switch({
       disabled={disabled}
       className={[
         'relative inline-flex items-center h-5 w-9 shrink-0',
-        'rounded-full border-2 border-transparent',
+        'rounded-[var(--radius-full)] border-2 border-transparent',
         'transition-colors duration-[var(--transition-fast)]',
         'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus-ring)]',
         'disabled:opacity-50 disabled:pointer-events-none',
@@ -39,7 +39,7 @@ export function Switch({
     >
       <RadixSwitch.Thumb
         className={[
-          'block w-4 h-4 rounded-full',
+          'block w-4 h-4 rounded-[var(--radius-full)]',
           'bg-[var(--color-surface)]',
           'shadow-[var(--shadow-sm)]',
           'transition-transform duration-[var(--transition-fast)]',

@@ -1,4 +1,3 @@
-import JSZip from 'jszip';
 import { Document, DocumentSchema } from '@studio-hybrid/core';
 import { db, StudioHybridDB, AssetRecord } from './db';
 import { saveDocument } from './storage';
@@ -7,6 +6,7 @@ export async function exportBook(doc: Document, customDb?: StudioHybridDB): Prom
   const validated = DocumentSchema.parse(doc);
   const database = customDb || db;
 
+  const JSZip = (await import('jszip')).default;
   const zip = new JSZip();
   zip.file('document.json', JSON.stringify(validated, null, 2));
 
@@ -38,6 +38,7 @@ export async function importBook(
   customDb?: StudioHybridDB
 ): Promise<{ document: Document; assets: AssetRecord[] }> {
   const database = customDb || db;
+  const JSZip = (await import('jszip')).default;
   const zip = await JSZip.loadAsync(data);
 
   const docFile = zip.file('document.json');

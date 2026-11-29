@@ -24,6 +24,7 @@ export interface Capabilities {
   stroke: boolean;
   engine: { label: string } | null;
   solutionKey: boolean;
+  isGroup?: boolean;
 }
 
 export type PropertyFieldKind =
@@ -53,26 +54,30 @@ export interface PropertyField {
   step?: number;
   options?: PropertySelectOption[];
   quick?: number;
+  icon?: string;
   validate?: (value: unknown, el: unknown) => string | null | undefined;
 }
 
 export interface PaletteEntry<T extends Element = Element> {
   id: string;
+  category: string;
   labelKey: string;
   descriptionKey: string;
   icon: string;
   keywords: string[];
   create(ctx: ElementContext): T;
+  createDefault?: (ctx: ElementContext) => T;
 }
 
 export interface ElementDefinition<T extends Element = Element> {
-  type: T['type'];
+  type: string;
   labelKey: string;
   capabilities: Capabilities;
   propertySchema: PropertyField[];
   palette: PaletteEntry<T>[];
   createDefault(ctx: ElementContext): T;
   layout(el: T, ctx: ElementContext): LayoutPrimitive[];
+  getAssetIds?: (el: T) => string[];
 }
 
 export class ElementDefinitionNotFoundError extends Error {
@@ -91,6 +96,7 @@ export class DuplicateElementDefinitionError extends Error {
 
 export interface ElementRegistry {
   registerElement<T extends Element = Element>(def: ElementDefinition<T>): void;
+  unregisterElement(type: string): boolean;
   getDefinition<T extends Element = Element>(type: string): ElementDefinition<T> | undefined;
   requireDefinition<T extends Element = Element>(type: string): ElementDefinition<T>;
   listDefinitions(): ElementDefinition[];

@@ -2,7 +2,8 @@ import { describe, it, expect } from 'vitest';
 import React from 'react';
 import { renderToString } from 'react-dom/server';
 import { App } from '../../src/App';
-import { i18n } from '../../src/i18n';
+import { Footer } from '../../src/shell/Footer';
+import { i18n, t } from '../../src/i18n';
 
 describe('5-Zone Shell Layout & Focus Mode (F1-7, V1 Parity)', () => {
   it('renders all 5 zones (header, left rail, panel, canvas workspace, inspector, footer)', () => {
@@ -28,7 +29,7 @@ describe('5-Zone Shell Layout & Focus Mode (F1-7, V1 Parity)', () => {
     // Header i18n texts
     expect(html).toContain(i18n.appName);
     expect(html).toContain(i18n.header.focusMode);
-    expect(html).toContain(i18n.header.utilities);
+    expect(html).toContain(t('kdpToolkit.title'));
     expect(html).toContain(i18n.header.export);
 
     // Left Rail i18n texts
@@ -38,9 +39,9 @@ describe('5-Zone Shell Layout & Focus Mode (F1-7, V1 Parity)', () => {
 
     // Left Panel i18n texts
     expect(html).toContain(i18n.panel.canvasElements);
-    expect(html).toContain(i18n.panel.puzzles);
-    expect(html).toContain(i18n.panel.labirin);
-    expect(html).toContain(i18n.panel.sudoku);
+    expect(html).toContain(i18n.categories.puzzles);
+    expect(html).toContain(i18n.palette.maze);
+    expect(html).toContain(i18n.palette.sudoku);
 
     // Inspector i18n texts
     expect(html).toContain(i18n.inspector.pageProps);
@@ -51,6 +52,8 @@ describe('5-Zone Shell Layout & Focus Mode (F1-7, V1 Parity)', () => {
     expect(html).toContain(i18n.footer.guides);
     expect(html).toContain(i18n.footer.monochrome);
     expect(html).toContain(i18n.footer.fit);
+    expect(html).toContain(i18n.footer.smartAlign);
+    expect(html).toContain(i18n.footer.snapGrid);
   });
 
   it('Focus Mode hides left rail, left panel, and inspector while keeping header/toolbar visible', () => {
@@ -92,4 +95,57 @@ describe('5-Zone Shell Layout & Focus Mode (F1-7, V1 Parity)', () => {
     expect(html).toContain('class="min-width-warning"');
     expect(html).toContain(i18n.minWidthWarning);
   });
+
+  it('renders btn-add-text as a visible, accessible control without invisible opacity-0 trap', () => {
+    const html = renderToString(<App initialFocusMode={false} />);
+    const addTextBtnMatch = html.match(/<button[^>]*data-testid="btn-add-text"[^>]*>/);
+    expect(addTextBtnMatch).not.toBeNull();
+    const tag = addTextBtnMatch![0];
+    expect(tag).not.toContain('opacity-0');
+    expect(tag).not.toContain('aria-hidden="true"');
+  });
+
+  it('renders accessible Smart Align and Snap to Grid toggles with grid step selector when grid is active', () => {
+    const baseFooter = renderToString(
+      <Footer
+        currentPageIndex={0}
+        totalPages={3}
+        zoom={1}
+        showGuides={true}
+        isMonochrome={false}
+        smartAlign={true}
+        snapToGrid={false}
+        gridSizeMm={5}
+        onPageChange={() => {}}
+        onZoomChange={() => {}}
+        onToggleGuides={() => {}}
+        onToggleMonochrome={() => {}}
+        onFitView={() => {}}
+      />
+    );
+    expect(baseFooter).toContain('data-testid="btn-toggle-smart-align"');
+    expect(baseFooter).toContain('data-testid="btn-toggle-grid-snap"');
+    expect(baseFooter).not.toContain('data-testid="btn-cycle-grid-size"');
+
+    const gridActiveFooter = renderToString(
+      <Footer
+        currentPageIndex={0}
+        totalPages={3}
+        zoom={1}
+        showGuides={true}
+        isMonochrome={false}
+        smartAlign={false}
+        snapToGrid={true}
+        gridSizeMm={10}
+        onPageChange={() => {}}
+        onZoomChange={() => {}}
+        onToggleGuides={() => {}}
+        onToggleMonochrome={() => {}}
+        onFitView={() => {}}
+      />
+    );
+    expect(gridActiveFooter).toContain('data-testid="btn-cycle-grid-size"');
+    expect(gridActiveFooter).toContain('10 mm');
+  });
 });
+

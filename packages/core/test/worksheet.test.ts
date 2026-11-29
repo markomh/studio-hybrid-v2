@@ -269,4 +269,15 @@ describe('Math Worksheet Generator Engine (F2-5)', () => {
       })
     ).toThrow(WorksheetValidationError);
   });
+
+  it('accepts string grades 1-6 and generates problems correctly', () => {
+    const res = generateWorksheet({
+      topic: 'addition',
+      grade: '6' as unknown as WorksheetGrade,
+      problemCount: 10,
+      seed: 42,
+    });
+    expect(res.problems.length).toBe(10);
+  });
 });
+

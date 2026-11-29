@@ -1,21 +1,19 @@
 {
   "name": "studio-hybrid-v2",
   "private": true,
-  "packageManager": "pnpm@10.0.0",
   "workspaces": [
     "packages/*",
     "apps/*"
   ],
   "scripts": {
-    "predev": "corepack enable",
-    "dev": "corepack pnpm --filter @studio-hybrid/web dev",
-    "prebuild": "corepack enable",
-    "build": "corepack pnpm --filter @studio-hybrid/core build && corepack pnpm --filter @studio-hybrid/web build",
+    "dev": "npm --prefix apps/web run dev",
+    "build": "npm --prefix packages/core run build && npm --prefix apps/web run build",
     "lint": "eslint . --ignore-pattern 'docs/**'",
     "typecheck": "tsc -b",
     "test": "vitest run",
     "depcheck": "depcheck --ignores=dependency-cruiser,immer,zustand,dexie,jszip,fake-indexeddb,@types/jszip,fontkit,@types/fontkit,pdf-lib,@pdf-lib/fontkit,@axe-core/playwright && depcruise --validate .dependency-cruiser.cjs packages apps",
     "check": "corepack pnpm lint && corepack pnpm typecheck && corepack pnpm test && corepack pnpm depcheck",
+    "acceptance": "vitest run apps/web/test/honesty.grep.test.ts packages/core/test/parity/parity.all.test.ts packages/core/test/parity/determinism.test.ts && playwright test apps/web/e2e/journey.spec.ts apps/web/e2e/no-external-requests.spec.ts",
     "e2e": "playwright test"
   },
   "devDependencies": {

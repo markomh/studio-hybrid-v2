@@ -30,7 +30,7 @@ export function Accordion({ items, type = 'multiple', defaultValue, className = 
             <RadixAccordion.Trigger
               className={[
                 'flex w-full items-center justify-between',
-                'px-3 py-2.5 text-[var(--text-sm)] font-medium text-[var(--color-text)]',
+                'px-3 py-3 text-[var(--text-sm)] font-medium text-[var(--color-text)]',
                 'hover:bg-[var(--color-surface-muted)]',
                 'transition-colors duration-[var(--transition-fast)]',
                 'focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--color-focus-ring)]',

@@ -5,6 +5,6 @@ describe('core index', () => {
   it('creates document', () => {
     const doc = createDocument('letter');
     expect(doc).toBeDefined();
-    expect(doc.schemaVersion).toBe(1);
+    expect(doc.schemaVersion).toBe(2);
   });
 });

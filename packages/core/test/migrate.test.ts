@@ -12,7 +12,28 @@ describe('Document Migration & Factory (I-7)', () => {
     expect(() => migrate('string')).toThrowError();
   });
 
-  it('passes version 1 input without changes', () => {
+  it('migrates version 1 input to version 2', () => {
+    const docV1 = {
+      schemaVersion: 1,
+      id: 'doc-v1',
+      meta: {
+        name: 'Test',
+        trim: { preset: 'letter' as const, widthMm: 215.9, heightMm: 279.4 },
+        bleedMm: 3.175,
+        paper: 'white' as const,
+        colorMode: 'grayscale' as const,
+        margins: { topMm: 12.7, bottomMm: 12.7, insideMm: 15.0, outsideMm: 12.7 },
+        createdAt: '2026-10-28T00:00:00.000Z',
+        updatedAt: '2026-10-28T00:00:00.000Z',
+      },
+      pages: [],
+    };
+    const migrated = migrate(docV1);
+    expect(migrated.schemaVersion).toBe(2);
+    expect(migrated.cover).toBeUndefined();
+  });
+
+  it('passes version 2 input directly', () => {
     const doc = createDocument('letter');
     const migrated = migrate(doc);
     expect(migrated).toEqual(doc);

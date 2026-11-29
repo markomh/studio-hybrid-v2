@@ -16,6 +16,7 @@ export interface SelectProps {
   label?: string;
   onChange?: (value: string) => void;
   className?: string;
+  'data-testid'?: string;
 }
 
 export function Select({
@@ -26,13 +27,15 @@ export function Select({
   label,
   onChange,
   className = '',
+  'data-testid': testId,
 }: SelectProps) {
   return (
     <RadixSelect.Root value={value} defaultValue={defaultValue} onValueChange={onChange}>
       <RadixSelect.Trigger
+        data-testid={testId}
         className={[
           'inline-flex items-center justify-between gap-1',
-          'h-8 px-2.5 min-w-[120px]',
+          'h-8 px-3 min-w-[120px]',
           'rounded-[var(--radius-md)] border border-[var(--color-border)]',
           'bg-[var(--color-surface)] text-[var(--text-sm)] text-[var(--color-text)]',
           'hover:border-[var(--color-text-muted)]',
