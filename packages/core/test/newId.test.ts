@@ -15,7 +15,7 @@ describe('newId generator (F2-6a)', () => {
       set.add(id);
     }
 
-    expect(set.size).toBe(count);
+    expect(set.size).toBe(10000);
   });
 
   it('ensures no Date.now() usage remains in apps/web/src', () => {
@@ -36,5 +36,43 @@ describe('newId generator (F2-6a)', () => {
     }
 
     scanDir(webSrcDir);
+  });
+});
+
+describe('F5-1a newId', () => {
+  it('falls back to getRandomValues without randomUUID and keeps 10,000 IDs unique', () => {
+    const originalCrypto = globalThis.crypto;
+    const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+    let fallbackCounter = 0;
+
+    Object.defineProperty(globalThis, 'crypto', {
+      configurable: true,
+      value: {
+        getRandomValues<T extends ArrayBufferView>(array: T): T {
+          if (array instanceof Uint8Array) {
+            for (let i = 0; i < array.length; i += 1) {
+              array[i] = (fallbackCounter >>> (i % 4 * 8)) & 0xff;
+            }
+            fallbackCounter += 1;
+          }
+          return array;
+        },
+      },
+    });
+
+    try {
+      const set = new Set<string>();
+      for (let i = 0; i < 10000; i += 1) {
+        const id = newId();
+        expect(uuidRegex.test(id)).toBe(true);
+        set.add(id);
+      }
+      expect(set.size).toBe(10000);
+    } finally {
+      Object.defineProperty(globalThis, 'crypto', {
+        configurable: true,
+        value: originalCrypto,
+      });
+    }
   });
 });

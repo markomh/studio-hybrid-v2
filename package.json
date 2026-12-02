@@ -6,9 +6,9 @@
     "apps/*"
   ],
   "scripts": {
-    "dev": "npm --prefix apps/web run dev",
-    "build": "npm --prefix packages/core run build && npm --prefix apps/web run build",
-    "lint": "eslint . --ignore-pattern 'docs/**'",
+    "dev": "pnpm --filter @studio-hybrid/web dev",
+    "build": "pnpm --filter @studio-hybrid/core build && pnpm --filter @studio-hybrid/web build",
+    "lint": "eslint . --ignore-pattern 'docs/**' --max-warnings 0",
     "typecheck": "tsc -b",
     "test": "vitest run",
     "depcheck": "depcheck --ignores=dependency-cruiser,immer,zustand,dexie,jszip,fake-indexeddb,@types/jszip,fontkit,@types/fontkit,pdf-lib,@pdf-lib/fontkit,@axe-core/playwright && depcruise --validate .dependency-cruiser.cjs packages apps",

@@ -1,4 +1,4 @@
-import { Element } from '../schema';
+import { Element, TextElement, ShapeElement, PuzzleElement } from '../schema';
 import { LayoutPrimitive } from '../layout';
 
 export interface ElementMargins {
@@ -97,7 +97,15 @@ export class DuplicateElementDefinitionError extends Error {
 export interface ElementRegistry {
   registerElement<T extends Element = Element>(def: ElementDefinition<T>): void;
   unregisterElement(type: string): boolean;
+  getDefinition(type: 'text'): ElementDefinition<TextElement> | undefined;
+  getDefinition(type: 'shape'): ElementDefinition<ShapeElement> | undefined;
+  getDefinition(type: 'puzzle'): ElementDefinition<PuzzleElement> | undefined;
+  getDefinition(type: 'maze' | 'wordsearch' | 'sudoku' | 'worksheet'): ElementDefinition<PuzzleElement> | undefined;
   getDefinition<T extends Element = Element>(type: string): ElementDefinition<T> | undefined;
+  requireDefinition(type: 'text'): ElementDefinition<TextElement>;
+  requireDefinition(type: 'shape'): ElementDefinition<ShapeElement>;
+  requireDefinition(type: 'puzzle'): ElementDefinition<PuzzleElement>;
+  requireDefinition(type: 'maze' | 'wordsearch' | 'sudoku' | 'worksheet'): ElementDefinition<PuzzleElement>;
   requireDefinition<T extends Element = Element>(type: string): ElementDefinition<T>;
   listDefinitions(): ElementDefinition[];
 }

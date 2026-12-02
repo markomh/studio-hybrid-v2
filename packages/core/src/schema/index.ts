@@ -41,7 +41,7 @@ export const MazeParamsSchema = z.object({
   solutionColor: z.string(),
   startIcon: z.string().optional(),
   finishIcon: z.string().optional(),
-});
+}).strict();
 export type MazeParams = z.infer<typeof MazeParamsSchema>;
 
 export const WordSearchParamsSchema = z.object({
@@ -50,13 +50,13 @@ export const WordSearchParamsSchema = z.object({
   words: z.array(z.string()),
   allowDiagonal: z.boolean(),
   allowReverse: z.boolean(),
-});
+}).strict();
 export type WordSearchParams = z.infer<typeof WordSearchParamsSchema>;
 
 export const SudokuParamsSchema = z.object({
   kind: z.literal('sudoku'),
   difficulty: z.enum(['easy', 'medium', 'hard']),
-});
+}).strict();
 export type SudokuParams = z.infer<typeof SudokuParamsSchema>;
 
 export const WorksheetTopicSchema = z.enum(['addition', 'subtraction', 'multiplication', 'pattern']);
@@ -84,7 +84,7 @@ export const WorksheetParamsSchema = z.object({
   topic: WorksheetTopicSchema,
   grade: WorksheetGradeSchema,
   problemCount: z.coerce.number().int().min(1).max(30),
-});
+}).strict();
 export type WorksheetParams = z.infer<typeof WorksheetParamsSchema>;
 
 export const PuzzleParamsSchema = z.discriminatedUnion('kind', [
@@ -94,7 +94,7 @@ export const PuzzleParamsSchema = z.discriminatedUnion('kind', [
   WorksheetParamsSchema,
 ]);
 export type PuzzleParams = z.infer<typeof PuzzleParamsSchema>;
-export type PuzzleKind = PuzzleParams;
+export type PuzzleKind = PuzzleParams['kind'];
 
 export const ImageElementSchema = ElementBaseSchema.extend({
   type: z.literal('image'),
@@ -139,7 +139,6 @@ export const PuzzleElementSchema = ElementBaseSchema.extend({
   params: PuzzleParamsSchema.optional(),
   seed: z.number().int().optional(),
   showSolution: z.boolean(),
-  kind: PuzzleParamsSchema.optional(),
   mirrorOf: MirrorOfSchema.optional(),
 }).refine(
   (el) => {
@@ -256,12 +255,14 @@ export const DocumentSchema = z.object({
   for (let pIdx = 0; pIdx < doc.pages.length; pIdx++) {
     const page = doc.pages[pIdx];
     for (let eIdx = 0; eIdx < page.elements.length; eIdx++) {
-      const el = page.elements[eIdx] as unknown as { type: string; mirrorOf?: { pageId: string; elementId: string } };
-      if (el.type === 'puzzle' && el.mirrorOf) {
-        const mirror = el.mirrorOf;
-        const sourcePage = doc.pages.find((p) => p.id === mirror.pageId);
+      const el = page.elements[eIdx];
+      const mirrorOf = 'mirrorOf' in el && typeof el.mirrorOf === 'object' && el.mirrorOf !== null
+        ? el.mirrorOf as { pageId: string; elementId: string }
+        : undefined;
+      if (el.type === 'puzzle' && mirrorOf) {
+        const sourcePage = doc.pages.find((p) => p.id === mirrorOf.pageId);
         if (sourcePage) {
-          const sourceEl = sourcePage.elements.find((e) => e.id === mirror.elementId);
+          const sourceEl = sourcePage.elements.find((e) => e.id === mirrorOf.elementId);
           if (sourceEl && sourceEl.type !== 'puzzle') {
             ctx.addIssue({
               code: z.ZodIssueCode.custom,

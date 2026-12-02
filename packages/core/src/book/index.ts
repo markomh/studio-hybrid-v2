@@ -8,3 +8,4 @@ export * from './solutions';
 export * from './print-constants';
 export * from './hash';
 export * from './estimate';
+export * from './structure';

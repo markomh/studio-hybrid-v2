@@ -344,7 +344,8 @@ export const checkCoverRules: PreflightRule = (doc, options) => {
 
   // 2. Check cover_stale (if spine changed)
   const currentSpineMm = spineWidthMm(pageCount, doc.meta.paper === 'cream' ? 'cream' : 'white');
-  const storedSpineMm = doc.cover ? doc.cover.spineMm : (doc.meta as unknown as { coverSpineMm?: number }).coverSpineMm;
+  const legacyMeta = doc.meta as typeof doc.meta & { coverSpineMm?: number }; 
+  const storedSpineMm = doc.cover?.spineMm ?? legacyMeta.coverSpineMm;
   if (storedSpineMm !== undefined && Math.abs(storedSpineMm - currentSpineMm) > 0.01) {
     issues.push({
       code: 'cover_stale',

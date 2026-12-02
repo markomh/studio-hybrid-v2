@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import fs from 'fs';
 import path from 'path';
-import { FontFamily, loadFont } from '../src/fonts';
+import { FontFamily, loadFont, getEmbeddedFontBuffer, isValidFontBuffer } from '../src/fonts';
 
 describe('Bundled Fonts & Glyphs (I-2, P-3)', () => {
   const families: FontFamily[] = ['sans', 'serif', 'comic', 'mono'];
@@ -53,6 +53,28 @@ describe('Bundled Fonts & Glyphs (I-2, P-3)', () => {
         // Glyph ID 0 is .notdef in OpenType/TrueType
         expect(glyph.id).toBeGreaterThan(0);
       }
+    }
+  });
+
+  it('rejects invalid embedded font buffers', () => {
+    const invalidBuffers = [
+      Buffer.from('not a font'),
+      Buffer.from([0x00, 0x01, 0x02, 0x03]),
+      Buffer.alloc(0),
+    ];
+
+    for (const buffer of invalidBuffers) {
+      expect(isValidFontBuffer(buffer)).toBe(false);
+    }
+  });
+
+  it('decodes valid embedded font buffers', () => {
+    const key = 'sans-normal-normal';
+    const embeddedBuffer = getEmbeddedFontBuffer(key);
+
+    expect(embeddedBuffer).not.toBeNull();
+    if (embeddedBuffer) {
+      expect(isValidFontBuffer(embeddedBuffer)).toBe(true);
     }
   });
 });

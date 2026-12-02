@@ -53,12 +53,13 @@ export function App({ initialFocusMode = false }: AppProps = {}) {
   const duplicatePage = useDocumentStore((state) => state.duplicatePage);
   const deletePage = useDocumentStore((state) => state.deletePage);
   const movePage = useDocumentStore((state) => state.movePage);
+  const movePageToRole = useDocumentStore((state) => state.movePageToRole);
   const generateSolutionsSection = useDocumentStore((state) => state.generateSolutionsSection);
   const runPreflight = useDocumentStore((state) => state.runPreflight);
   const setActiveInspectorTab = useDocumentStore((state) => state.setActiveInspectorTab);
 
   const [isFocusMode, setIsFocusMode] = useState<boolean>(initialFocusMode);
-  const [activeRailTab, setActiveRailTab] = useState<'elements' | 'frame' | 'pages' | 'cover'>('elements');
+  const [activeRailTab, setActiveRailTab] = useState<'elements' | 'frame' | 'pages' | 'cover' | 'structure'>('elements');
   const [isPanelOpen, setIsPanelOpen] = useState<boolean>(true);
   const [isInspectorOpen, setIsInspectorOpen] = useState<boolean>(true);
   const [isExportDialogOpen, setIsExportDialogOpen] = useState<boolean>(false);
@@ -266,7 +267,7 @@ export function App({ initialFocusMode = false }: AppProps = {}) {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [activePageId, activePage, selection, selectElement, clearSelection, cycleSelection, moveSelectionBy]);
 
-  const handleSelectRailTab = useCallback((tab: 'elements' | 'frame' | 'pages' | 'cover') => {
+  const handleSelectRailTab = useCallback((tab: 'elements' | 'frame' | 'pages' | 'cover' | 'structure') => {
     setActiveRailTab((current) => {
       if (current === tab) {
         setIsPanelOpen((prev) => !prev);
@@ -573,6 +574,7 @@ export function App({ initialFocusMode = false }: AppProps = {}) {
               onDuplicatePage={handleDuplicatePage}
               onDeletePage={handleDeletePage}
               onMovePage={movePage}
+              onMovePageToRole={movePageToRole}
               onGenerateSolutions={generateSolutionsSection}
               onOpenBatchDialog={() => setIsBatchDialogOpen(true)}
             />
@@ -586,6 +588,16 @@ export function App({ initialFocusMode = false }: AppProps = {}) {
             aria-label="Canvas Workspace"
             tabIndex={0}
             className="flex-1 overflow-auto p-8 flex justify-center items-start bg-[var(--color-canvas-bg)] bg-[radial-gradient(var(--color-canvas-dot)_1px,transparent_1px)] [background-size:16px_16px] relative"
+            onClick={(event) => {
+              if (event.target === event.currentTarget) {
+                clearSelection();
+              }
+            }}
+            onMouseDown={(event) => {
+              if (event.target === event.currentTarget) {
+                clearSelection();
+              }
+            }}
           >
             {/* Upload validation error banner */}
             {uploadError && (

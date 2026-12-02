@@ -268,7 +268,6 @@ export function createDefaultMazeElement(ctx: ElementContext): PuzzleElement {
     locked: false,
     hidden: false,
     params: mazeParams,
-    kind: mazeParams,
     seed: deriveSeed(1001, 'maze-default') || 1001,
     showSolution: false,
   };
@@ -299,7 +298,6 @@ export function createDefaultWordSearchElement(ctx: ElementContext): PuzzleEleme
     locked: false,
     hidden: false,
     params: wsParams,
-    kind: wsParams,
     seed: deriveSeed(2002, 'wordsearch-default') || 2002,
     showSolution: false,
   };
@@ -326,7 +324,6 @@ export function createDefaultSudokuElement(ctx: ElementContext): PuzzleElement {
     locked: false,
     hidden: false,
     params: sudokuParams,
-    kind: sudokuParams,
     seed: deriveSeed(3003, 'sudoku-default') || 3003,
     showSolution: false,
   };
@@ -355,7 +352,6 @@ export function createDefaultWorksheetElement(ctx: ElementContext): PuzzleElemen
     locked: false,
     hidden: false,
     params: worksheetParams,
-    kind: worksheetParams,
     seed: deriveSeed(4004, 'worksheet-default') || 4004,
     showSolution: false,
   };
@@ -787,6 +783,12 @@ export function layoutWorksheetElement(el: PuzzleElement, ctx?: ElementContext):
   const rowsPerCol = Math.ceil(worksheet.problems.length / cols);
   const colWidth = el.w / cols;
   const rowHeight = el.h / Math.max(1, rowsPerCol);
+  const cellSize = Math.min(colWidth, rowHeight);
+  if (cellSize < MIN_CELL_MM) {
+    ctx?.warnings?.push(
+      `Ukuran sel worksheet (${cellSize.toFixed(1)} mm) di bawah batas minimum (${MIN_CELL_MM} mm).`
+    );
+  }
 
   worksheet.problems.forEach((prob, idx) => {
     const col = Math.floor(idx / rowsPerCol);

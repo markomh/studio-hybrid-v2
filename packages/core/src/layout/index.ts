@@ -14,6 +14,7 @@ export interface BasePrimitive {
   opacity?: number;
   rotation?: number; // degrees clockwise
   rotationCenter?: { x: number; y: number }; // mm
+  export?: false;
 }
 
 export interface TextLinePrimitive extends BasePrimitive {

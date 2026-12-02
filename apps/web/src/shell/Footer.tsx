@@ -84,7 +84,7 @@ export function Footer({
 
   const pageNumber = currentPageIndex + 1;
   const isRecto = pageNumber % 2 === 1;
-  const spreadLabel = isRecto ? i18n.footer.recto : 'Verso (Kiri)';
+  const spreadLabel = isRecto ? i18n.footer.recto : i18n.footer.verso;
   const roleLabel = ROLE_LABELS[pageRole] || 'Body';
 
   const statusBadgeClasses =

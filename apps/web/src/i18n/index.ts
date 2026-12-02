@@ -19,7 +19,6 @@ export const i18n = {
     exitFocusMode: 'Keluar Mode Fokus',
     tabShortcut: 'Tab',
     utilities: 'Utilitas',
-    share: 'Bagikan',
     export: 'Ekspor',
   },
   rail: {
@@ -27,6 +26,7 @@ export const i18n = {
     frame: 'Bingkai',
     pages: 'Halaman',
     cover: 'Sampul',
+    structure: 'Struktur',
     add: 'Tambah',
   },
   panel: {
@@ -78,6 +78,7 @@ export const i18n = {
     spreadPos: 'Posisi Spread:',
     gutterSide: 'Sisi Jilidan (Gutter):',
     rectoRight: 'Recto (Kanan)',
+    verso: 'Verso (Kiri)',
     leftEdge: 'Tepi Kiri',
     selectHint: 'Klik atau pilih elemen apa saja pada kanvas untuk mengonfigurasi properti objek.',
     pageFrameSection: 'Bingkai Lembar Halaman',
@@ -149,6 +150,7 @@ export const i18n = {
     pageLabel: 'Hal',
     of: '/',
     recto: 'Recto (Kanan)',
+    verso: 'Verso (Kiri)',
     guides: 'Garis Bantu',
     monochrome: 'Monokrom',
     fit: 'Fit View',
@@ -245,6 +247,7 @@ export const i18n = {
     ready: 'Siap cetak',
     kdpCompatible: 'KDP Compatible',
     passed: 'Lolos',
+    global: 'Dokumen (Global)',
   },
   elements: {
     text: 'Teks',
@@ -423,6 +426,7 @@ export const i18n = {
     errorPageCount: 'Jumlah halaman berubah saat ekspor.',
     downloading: 'Mengunduh berkas...',
     cancelled: 'Ekspor dibatalkan.',
+    errorPrefix: 'Gagal mengekspor:',
   },
   batch: {
     dialogTitle: 'Generator Batch Puzzle',
@@ -452,8 +456,12 @@ export const i18n = {
     paperWhite: 'Putih (White)',
     paperCream: 'Krem (Cream)',
     listPrice: 'Harga Jual (USD)',
-    estimatedPrintCost: 'Biaya Cetak',
-    estimatedRoyalty: 'Perkiraan Royalti',
+    estimatedPrintCost: 'Perkiraan Biaya Cetak',
+    spine: 'Lebar Punggung',
+    gutter: 'Gutter',
+    coverWidth: 'Lebar Sampul',
+    coverHeight: 'Tinggi Sampul',
+    rangeMessage: 'Jumlah halaman di luar rentang KDP (24–828).',
     verifiedDate: 'Data KDP terakhir diperiksa:',
   },
   projects: {
@@ -500,6 +508,23 @@ export const i18n = {
     privateModeMsg: 'Peramban Anda membatasi penyimpanan lokal (IndexedDB). Proyek Anda tidak akan tersimpan secara otomatis dan akan hilang saat tab ditutup. Gunakan fitur Ekspor Cadangan secara berkala.',
     closeWarning: 'Jangan tutup tab ini! Data sedang dalam proses penyimpanan.',
     saveError: 'Gagal menulis ke penyimpanan. Cek sisa ruang disk Anda.',
+  },
+  puzzle: {
+    showSolution: 'Tampilkan jawaban',
+    hideSolution: 'Sembunyikan jawaban',
+  },
+  global: 'Dokumen (Global)',
+  structure: {
+    sections: 'Bagian',
+    spreads: 'Spread',
+    range: 'Rentang',
+    pagesCount: 'Jumlah halaman',
+    numbering: 'Penomoran',
+    page: 'Halaman',
+    moveToSection: 'Pindahkan ke bagian…',
+    addPage: 'Tambah halaman ke bagian',
+    empty: 'Belum ada halaman',
+    solutionsBeforeBody: 'Bagian kunci jawaban berada sebelum bagian isi.',
   },
 } as const;
 

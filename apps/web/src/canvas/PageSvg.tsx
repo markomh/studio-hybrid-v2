@@ -458,6 +458,9 @@ export function PageSvg({
       if (e.button !== 0) return; // Only primary mouse button
 
       const point = clientToMm(e.clientX, e.clientY);
+      if (!e.shiftKey) {
+        onClearSelection?.();
+      }
       setMarquee({
         startX: point.x,
         startY: point.y,

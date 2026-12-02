@@ -1,13 +1,13 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import {
   getElementDefinition,
-  deriveSeed,
   PropertyField,
   Element,
   Document,
   AlignDirection,
   AlignTarget,
   DistributeAxis,
+  PuzzleParams,
 } from '@studio-hybrid/core';
 import { Icon } from '../ui/Icon';
 import {
@@ -88,6 +88,9 @@ export function FloatingToolbar({
   const ungroupElement = useDocumentStore((state) => state.ungroupElement);
   const alignSelection = useDocumentStore((state) => state.alignSelection);
   const distributeSelection = useDocumentStore((state) => state.distributeSelection);
+  const regeneratePuzzle = useDocumentStore((state) => state.regeneratePuzzle);
+  const toggleSolution = useDocumentStore((state) => state.toggleSolution);
+  const updatePuzzleParams = useDocumentStore((state) => state.updatePuzzleParams);
 
   const toolbarRef = useRef<HTMLDivElement | null>(null);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
@@ -228,22 +231,11 @@ export function FloatingToolbar({
       }
 
       const GAP = 8;
-      const elTopRel = targetRect.top - workspaceRect.top + workspace.scrollTop;
-      const elBottomRel = targetRect.bottom - workspaceRect.top + workspace.scrollTop;
       const elCenterRel = targetRect.left - workspaceRect.left + workspace.scrollLeft + targetRect.width / 2;
 
-      // Default: above selection
-      let top = elTopRel - toolbarRect.height - GAP;
-
-      // Flip below if it overflows above workspace
-      if (top < workspace.scrollTop + GAP) {
-        top = elBottomRel + GAP;
-      }
-
-      // Clamp inside workspace viewport
-      const minTop = workspace.scrollTop + GAP;
-      const maxTop = Math.max(minTop, workspace.scrollTop + workspaceRect.height - toolbarRect.height - GAP);
-      top = Math.max(minTop, Math.min(top, maxTop));
+      // Keep the floating toolbar in a stable strip at the top of the workspace.
+      // Positioning it over the selection can intercept pointer events on nearby text/shape elements.
+      const top = workspace.scrollTop + GAP;
 
       let left = elCenterRel - toolbarRect.width / 2;
       const minLeft = workspace.scrollLeft + GAP;
@@ -425,7 +417,18 @@ export function FloatingToolbar({
       .sort((a, b) => (a.quick ?? 0) - (b.quick ?? 0));
 
     for (const field of quickFields) {
-      const fieldVal = (selectionInfo.element as Record<string, unknown>)[field.key];
+      const elementRecord = selectionInfo.element as Record<string, unknown>;
+      const params = 'params' in elementRecord && elementRecord.params && typeof elementRecord.params === 'object'
+        ? elementRecord.params as Record<string, unknown>
+        : null;
+      const fieldVal = params && field.key in params ? params[field.key] : elementRecord[field.key];
+      const applyFieldValue = (value: unknown) => {
+        if (params) {
+          updatePuzzleParams(selectionInfo.element.id, { [field.key]: value } as Partial<PuzzleParams>);
+        } else {
+          updateElement(selectionInfo.pageId, selectionInfo.element.id, { [field.key]: value } as Partial<Element>);
+        }
+      };
       const fieldLabel = t(field.labelKey);
 
       if (field.kind === 'select') {
@@ -439,11 +442,9 @@ export function FloatingToolbar({
             title={fieldLabel}
             value={String(fieldVal ?? '')}
             onChange={(e) => {
-              updateElement(selectionInfo.pageId, selectionInfo.element.id, {
-                [field.key]: e.target.value,
-              } as Partial<Element>);
+              applyFieldValue(e.target.value);
             }}
-            className="h-10 px-3 text-[var(--text-sm)] bg-[var(--color-surface)] border border-[var(--color-border-muted)] rounded-[var(--radius-md)] text-[var(--color-text)] hover:bg-[var(--color-surface-muted)] disabled:opacity-40 disabled:pointer-events-none transition duration-[var(--transition-fast)] focus:outline-none focus:ring-1 focus:ring-[var(--color-primary)]"
+            className="h-10 px-3 text-(--text-sm) bg-(--color-surface) border border-(--color-border-muted) rounded-[var(--radius-md)] text-text hover:bg-[var(--color-surface-muted)] disabled:opacity-40 disabled:pointer-events-none transition duration-[var(--transition-fast)] focus:outline-none focus:ring-1 focus:ring-[var(--color-primary)]"
           >
             {field.options?.map((opt) => (
               <option key={opt.value} value={opt.value}>
@@ -464,9 +465,7 @@ export function FloatingToolbar({
             title={fieldLabel}
             value={String(fieldVal ?? '#000000')}
             onChange={(e) => {
-              updateElement(selectionInfo.pageId, selectionInfo.element.id, {
-                [field.key]: e.target.value,
-              } as Partial<Element>);
+              applyFieldValue(e.target.value);
             }}
             className="w-10 h-10 p-1.5 rounded-[var(--radius-md)] border border-[var(--color-border-muted)] cursor-pointer disabled:opacity-40 disabled:pointer-events-none bg-transparent"
           />
@@ -483,9 +482,7 @@ export function FloatingToolbar({
             aria-label={fieldLabel}
             title={fieldLabel}
             onClick={() => {
-              updateElement(selectionInfo.pageId, selectionInfo.element.id, {
-                [field.key]: !isActive,
-              } as Partial<Element>);
+              applyFieldValue(!isActive);
             }}
             className={`w-10 h-10 flex items-center justify-center rounded-[var(--radius-md)] border transition duration-[var(--transition-fast)] disabled:opacity-40 disabled:pointer-events-none ${
               isActive
@@ -540,9 +537,7 @@ export function FloatingToolbar({
             step={field.step ?? 1}
             value={Number(fieldVal ?? field.min ?? 0)}
             onChange={(e) => {
-              updateElement(selectionInfo.pageId, selectionInfo.element.id, {
-                [field.key]: Number(e.target.value),
-              } as Partial<Element>);
+              applyFieldValue(Number(e.target.value));
             }}
             className="w-16 h-10 px-2 text-[var(--text-sm)] text-center bg-[var(--color-surface)] border border-[var(--color-border-muted)] rounded-[var(--radius-md)] text-[var(--color-text)] disabled:opacity-40 disabled:pointer-events-none focus:outline-none focus:ring-1 focus:ring-[var(--color-primary)]"
           />
@@ -559,9 +554,7 @@ export function FloatingToolbar({
             title={fieldLabel}
             value={String(fieldVal ?? '')}
             onChange={(e) => {
-              updateElement(selectionInfo.pageId, selectionInfo.element.id, {
-                [field.key]: e.target.value,
-              } as Partial<Element>);
+              applyFieldValue(e.target.value);
             }}
             className="w-32 h-10 px-3 text-[var(--text-sm)] bg-[var(--color-surface)] border border-[var(--color-border-muted)] rounded-[var(--radius-md)] text-[var(--color-text)] disabled:opacity-40 disabled:pointer-events-none focus:outline-none focus:ring-1 focus:ring-[var(--color-primary)]"
           />
@@ -634,19 +627,7 @@ export function FloatingToolbar({
           aria-label={engineLabel}
           title={engineLabel}
           onClick={() => {
-            const currentParams = (selectionInfo.element as Record<string, unknown>).params as
-              | Record<string, unknown>
-              | undefined;
-            const currentSeed = Number(
-              (selectionInfo.element as Record<string, unknown>).seed ??
-              currentParams?.seed ??
-              1000
-            );
-            const nextSeed = deriveSeed(currentSeed + 1, 'reseed');
-            updateElement(selectionInfo.pageId, selectionInfo.element.id, {
-              seed: nextSeed,
-              params: { ...(currentParams || {}), seed: nextSeed },
-            } as Partial<Element>);
+            regeneratePuzzle(selectionInfo.element.id);
           }}
           className="h-10 px-3 flex items-center justify-center space-x-2 rounded-[var(--radius-md)] bg-[var(--color-surface-muted)] hover:bg-[var(--color-border-muted)] text-[var(--color-text)] disabled:opacity-40 disabled:pointer-events-none transition duration-[var(--transition-fast)]"
         >
@@ -656,10 +637,10 @@ export function FloatingToolbar({
       );
     }
 
-    // 5. Solution key capability: Tampilkan jawaban (F2-12)
+    // 5. Solution key capability (F2-12)
     if (caps.solutionKey) {
       const showSolution = Boolean((selectionInfo.element as Record<string, unknown>).showSolution);
-      const solutionLabel = showSolution ? 'Sembunyikan jawaban' : 'Tampilkan jawaban';
+      const solutionLabel = showSolution ? i18n.puzzle.hideSolution : i18n.puzzle.showSolution;
       controls.push(
         <button
           key="cap-solution-key"
@@ -670,9 +651,7 @@ export function FloatingToolbar({
           aria-label={solutionLabel}
           title={solutionLabel}
           onClick={() => {
-            updateElement(selectionInfo.pageId, selectionInfo.element.id, {
-              showSolution: !showSolution,
-            } as Partial<Element>);
+            toggleSolution(selectionInfo.element.id);
           }}
           className={`h-10 px-3 flex items-center justify-center space-x-2 rounded-[var(--radius-md)] border border-[var(--color-border-muted)] transition duration-[var(--transition-fast)] ${
             showSolution

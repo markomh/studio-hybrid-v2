@@ -35,6 +35,7 @@ export function ExportDialog({ open, onOpenChange }: ExportDialogProps) {
   const [progress, setProgress] = useState(0);
   const [step, setStep] = useState<'idle' | 'rendering' | 'verifying' | 'success' | 'error'>('idle');
   const [result, setResult] = useState<ExportJobResult | null>(null);
+  const [exportError, setExportError] = useState<string | null>(null);
   
   const abortControllerRef = useRef<AbortController | null>(null);
 
@@ -87,6 +88,7 @@ export function ExportDialog({ open, onOpenChange }: ExportDialogProps) {
         setStep('idle');
       } else {
         console.error('Export failed:', err);
+        setExportError(err instanceof Error ? err.message : 'Terjadi kesalahan yang tidak diketahui.');
         setStep('error');
       }
     } finally {
@@ -105,6 +107,7 @@ export function ExportDialog({ open, onOpenChange }: ExportDialogProps) {
       setStep('idle');
       setProgress(0);
       setResult(null);
+      setExportError(null);
       setExportAnyway(false);
     }
   }, [open]);
@@ -196,10 +199,10 @@ export function ExportDialog({ open, onOpenChange }: ExportDialogProps) {
               )}
             </div>
 
-            {step === 'error' && (
+            {step === 'error' && exportError && (
               <div className="p-3 bg-[var(--color-danger-surface)] border border-[var(--color-danger-border)] text-[var(--color-danger)] text-[var(--text-xs)] rounded-[var(--radius-md)] flex items-start gap-2">
                 <Icon icon={AlertTriangle} size={14} className="mt-0.5 shrink-0" />
-                <span>Terjadi kesalahan saat mengekspor. Silakan coba lagi.</span>
+                <span>{t('export.errorPrefix')} {exportError}</span>
               </div>
             )}
 

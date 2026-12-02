@@ -1,4 +1,6 @@
+import { z } from 'zod';
 import { kdpData } from '../book/kdp-data';
+import { newId } from '../ids';
 import { Document, TrimPresetSchema } from './index';
 
 const PRESET_DIMENSIONS: Record<Exclude<z.infer<typeof TrimPresetSchema>, 'custom'>, { widthMm: number; heightMm: number }> = {
@@ -26,8 +28,8 @@ export function createDocument(
 
   const now = new Date().toISOString();
 
-  const docId = typeof crypto !== 'undefined' && crypto.randomUUID ? `doc-${crypto.randomUUID()}` : `doc-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
-  const pageId = typeof crypto !== 'undefined' && crypto.randomUUID ? `page-${crypto.randomUUID()}` : `page-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+  const docId = `doc-${newId()}`;
+  const pageId = `page-${newId()}`;
 
   return {
     schemaVersion: 2,
@@ -65,4 +67,3 @@ export function createDocument(
     ],
   };
 }
-import { z } from 'zod';

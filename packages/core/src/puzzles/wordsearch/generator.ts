@@ -10,12 +10,13 @@ import {
 export const MAX_ATTEMPTS = 150;
 
 function createDirection(dr: number, dc: number, name: string): WordSearchDirection {
-  const arr = [dr, dc] as unknown as WordSearchDirection;
-  arr.dr = dr;
-  arr.dc = dc;
-  arr.name = name;
-  arr.isDiagonal = dr !== 0 && dc !== 0;
-  arr.isReverse = dr < 0 || dc < 0;
+  const arr = Object.assign([dr, dc] as [number, number], {
+    dr,
+    dc,
+    name,
+    isDiagonal: dr !== 0 && dc !== 0,
+    isReverse: dr < 0 || dc < 0,
+  });
   return arr;
 }
 

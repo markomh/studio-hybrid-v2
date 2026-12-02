@@ -1,4 +1,4 @@
-import { Element, PuzzleElement } from '../schema';
+import { Element, PuzzleElement, TextElement, ShapeElement } from '../schema';
 import {
   ElementDefinition,
   ElementRegistry,
@@ -17,14 +17,14 @@ import { shapeDefinition } from './shape';
 import { groupDefinition } from './group';
 
 export function createRegistry(): ElementRegistry {
-  const definitions = new Map<string, ElementDefinition>();
+  const definitions = new Map<string, object>();
 
   return {
     registerElement<T extends Element = Element>(def: ElementDefinition<T>): void {
       if (definitions.has(def.type)) {
         throw new DuplicateElementDefinitionError(def.type);
       }
-      definitions.set(def.type, def as unknown as ElementDefinition);
+      definitions.set(def.type, def);
     },
 
     unregisterElement(type: string): boolean {
@@ -32,19 +32,19 @@ export function createRegistry(): ElementRegistry {
     },
 
     getDefinition<T extends Element = Element>(type: string): ElementDefinition<T> | undefined {
-      return definitions.get(type) as unknown as ElementDefinition<T> | undefined;
+      const def = definitions.get(type);
+      if (!def) return undefined;
+      return def as ElementDefinition<T>;
     },
 
     requireDefinition<T extends Element = Element>(type: string): ElementDefinition<T> {
       const def = definitions.get(type);
-      if (!def) {
-        throw new ElementDefinitionNotFoundError(type);
-      }
-      return def as unknown as ElementDefinition<T>;
+      if (!def) throw new ElementDefinitionNotFoundError(type);
+      return def as ElementDefinition<T>;
     },
 
     listDefinitions(): ElementDefinition[] {
-      return Array.from(definitions.values());
+      return Array.from(definitions.values()) as ElementDefinition[];
     },
   };
 }
@@ -68,30 +68,37 @@ export function unregisterElement(type: string): boolean {
   return defaultRegistry.unregisterElement(type);
 }
 
+export function getDefinition(type: 'text'): ElementDefinition<TextElement> | undefined;
+export function getDefinition(type: 'shape'): ElementDefinition<ShapeElement> | undefined;
+export function getDefinition(type: 'puzzle'): ElementDefinition<PuzzleElement> | undefined;
+export function getDefinition(type: 'maze' | 'wordsearch' | 'sudoku' | 'worksheet'): ElementDefinition<PuzzleElement> | undefined;
+export function getDefinition<T extends Element = Element>(type: string): ElementDefinition<T> | undefined;
 export function getDefinition<T extends Element = Element>(type: string): ElementDefinition<T> | undefined {
-  return defaultRegistry.getDefinition(type);
+  return defaultRegistry.getDefinition<T>(type);
 }
 
+export function requireDefinition(type: 'text'): ElementDefinition<TextElement>;
+export function requireDefinition(type: 'shape'): ElementDefinition<ShapeElement>;
+export function requireDefinition(type: 'puzzle'): ElementDefinition<PuzzleElement>;
+export function requireDefinition(type: 'maze' | 'wordsearch' | 'sudoku' | 'worksheet'): ElementDefinition<PuzzleElement>;
+export function requireDefinition<T extends Element = Element>(type: string): ElementDefinition<T>;
 export function requireDefinition<T extends Element = Element>(type: string): ElementDefinition<T> {
-  return defaultRegistry.requireDefinition(type);
-}
-
-export function listDefinitions(): ElementDefinition[] {
-  return defaultRegistry.listDefinitions();
+  return defaultRegistry.requireDefinition<T>(type);
 }
 
 /**
  * Resolves the appropriate ElementDefinition for an Element instance.
  * For puzzles, resolves by puzzle kind (e.g. 'maze', 'wordsearch').
  */
-export function getElementDefinition(el: Element): ElementDefinition | undefined {
+export function getElementDefinition(el: Element): ElementDefinition<Element> | undefined {
   if (el.type === 'puzzle') {
-    const puzzle = el as PuzzleElement;
-    const kind = puzzle.params?.kind || (puzzle.kind as unknown as { kind: string })?.kind;
-    if (kind) {
-      return getDefinition(kind);
-    }
+    const kind = el.params?.kind;
+    if (kind) return getDefinition<Element>(kind);
   }
-  return getDefinition(el.type);
+  return getDefinition<Element>(el.type);
+}
+
+export function listDefinitions(): ElementDefinition[] {
+  return defaultRegistry.listDefinitions();
 }
 

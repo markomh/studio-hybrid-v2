@@ -56,7 +56,7 @@ export function PreflightCard({ document, onSelectIssue }: PreflightCardProps) {
 
     for (const issue of issues) {
       let key = 'global';
-      let title = 'Dokumen (Global)';
+      let title: string = i18n.preflightUI.global;
       let pageIndex = 9999;
 
       if (issue.pageId) {

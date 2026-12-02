@@ -27,7 +27,7 @@ export function collectPuzzlesForSolutions(doc: Document): SourcePuzzleInfo[] {
         const def = getElementDefinition(el);
         if (def?.capabilities.solutionKey) {
           const puzzle = el as PuzzleElement;
-          const kind = puzzle.params?.kind || (puzzle.kind as unknown as { kind: string })?.kind || 'puzzle';
+          const kind = puzzle.params?.kind || 'puzzle';
           result.push({
             pageId: page.id,
             pageIndex,

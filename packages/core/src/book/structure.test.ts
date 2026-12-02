@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { deriveSections, computeSpreads } from './structure';
-import { Page } from '../schema';
+import { createDocument } from '../schema/createDocument';
+import type { Page } from '../schema';
 
 describe('F4-9 structure.sections', () => {
   it('groups sequential roles into sections', () => {
@@ -10,7 +11,8 @@ describe('F4-9 structure.sections', () => {
       { id: '3', role: 'body', elements: [] },
       { id: '4', role: 'solutions', elements: [] },
     ];
-    const doc = { pages } as any;
+    const doc = createDocument('letter');
+    doc.pages = pages;
     const sections = deriveSections(doc);
     expect(sections.length).toBe(3);
     expect(sections[0].role).toBe('front_matter');
@@ -25,7 +27,8 @@ describe('F4-9 structure.sections', () => {
       { id: '2', role: 'solutions', elements: [] },
       { id: '3', role: 'body', elements: [] },
     ];
-    const doc = { pages } as any;
+    const doc = createDocument('letter');
+    doc.pages = pages;
     const sections = deriveSections(doc);
     expect(sections.length).toBe(3);
     expect(sections[0].role).toBe('body');
@@ -34,7 +37,8 @@ describe('F4-9 structure.sections', () => {
   });
 
   it('returns empty for empty document', () => {
-    const doc = { pages: [] } as any;
+    const doc = createDocument('letter');
+    doc.pages = [];
     const sections = deriveSections(doc);
     expect(sections.length).toBe(0);
   });

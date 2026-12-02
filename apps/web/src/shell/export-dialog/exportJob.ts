@@ -2,9 +2,6 @@ import {
   Document, 
   slugify,
   VerifyPdfResult,
-  FontFamily,
-  FontWeight,
-  FontStyle,
   getElementDefinition
 } from '@studio-hybrid/core';
 
@@ -24,38 +21,6 @@ export interface ExportJobResult {
   blob: Blob;
   filename: string;
   verification: VerifyPdfResult;
-}
-
-async function fetchFont(family: FontFamily, weight: FontWeight = 'normal', style: FontStyle = 'normal'): Promise<Uint8Array> {
-  const isBold = weight === 'bold';
-  const isItalic = style === 'italic';
-  let subDir = 'sans';
-  let file = 'LiberationSans-Regular.ttf';
-
-  switch (family) {
-    case 'sans':
-      subDir = 'sans';
-      file = isBold ? 'LiberationSans-Bold.ttf' : isItalic ? 'LiberationSans-Italic.ttf' : 'LiberationSans-Regular.ttf';
-      break;
-    case 'serif':
-      subDir = 'serif';
-      file = isBold ? 'LiberationSerif-Bold.ttf' : isItalic ? 'LiberationSerif-Italic.ttf' : 'LiberationSerif-Regular.ttf';
-      break;
-    case 'mono':
-      subDir = 'mono';
-      file = isBold ? 'LiberationMono-Bold.ttf' : isItalic ? 'LiberationMono-Italic.ttf' : 'LiberationMono-Regular.ttf';
-      break;
-    case 'comic':
-      subDir = 'comic';
-      file = isBold ? 'ComicNeue-Bold.ttf' : 'ComicNeue-Regular.ttf';
-      break;
-  }
-
-  // Fetch from public fonts directory
-  const response = await fetch(`/fonts/${subDir}/${file}`);
-  if (!response.ok) throw new Error(`Failed to load font: ${file}`);
-  const arrayBuffer = await response.arrayBuffer();
-  return new Uint8Array(arrayBuffer);
 }
 
 export async function runExportJob(
@@ -82,27 +47,7 @@ export async function runExportJob(
     assetMap[record.id] = new Uint8Array(await record.blob.arrayBuffer());
   }
 
-  // 2. Gather Fonts
-  // We'll pre-load common fonts or scan doc for fonts. 
-  // For simplicity, we'll load the ones we use.
-  const fontMap: Record<string, Uint8Array> = {};
-  const families: FontFamily[] = ['sans', 'serif', 'mono', 'comic'];
-  await Promise.all(families.map(async (f) => {
-    try {
-      const key = `${f}-normal-normal`;
-      fontMap[key] = await fetchFont(f, 'normal', 'normal');
-      if (f !== 'comic') {
-         fontMap[`${f}-bold-normal`] = await fetchFont(f, 'bold', 'normal');
-         fontMap[`${f}-normal-italic`] = await fetchFont(f, 'normal', 'italic');
-      } else {
-         fontMap[`${f}-bold-normal`] = await fetchFont(f, 'bold', 'normal');
-      }
-    } catch (e) {
-      console.warn(`Font loading skipped for ${f}:`, e);
-    }
-  }));
-
-  // 3. Render PDF (Dynamic Import)
+  // 2. Render PDF (Dynamic Import)
   const { renderPdf, verifyPdf } = await import('@studio-hybrid/core');
   
   const pdfBytes = await renderPdf(doc, {
@@ -111,7 +56,6 @@ export async function runExportJob(
     onProgress,
     signal,
     assets: assetMap,
-    fontBuffers: fontMap,
   });
 
   // 4. Verify PDF
@@ -130,7 +74,6 @@ export async function runExportJob(
       coverPdf = await renderCoverPdf(doc, {
         withBleed: true,
         grayscale: monochrome,
-        fontBuffers: fontMap,
         assets: assetMap,
       });
     }

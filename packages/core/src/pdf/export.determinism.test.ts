@@ -24,8 +24,14 @@ describe('F4-5 Export Determinism', () => {
         color: '#000000',
         align: 'left',
         opacity: 1,
-        rotation: 0
-      } as any] 
+        rotation: 0,
+        locked: false,
+        hidden: false,
+        bold: false,
+        italic: false,
+        underline: false,
+        caps: false,
+      }]
     },
   ];
 

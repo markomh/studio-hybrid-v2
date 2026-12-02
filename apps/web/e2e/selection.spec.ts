@@ -38,13 +38,13 @@ test.describe('Selection and Bounding Box E2E (F3-B3)', () => {
     await expect(selectionBox).toBeVisible();
 
     // 5. Click empty area on canvas to clear selection
-    const workspace = page.locator('[data-testid="shell-canvas-workspace"]');
-    await workspace.click({ position: { x: 50, y: 50 } });
+    const pageSvg = page.locator('[data-testid="page-svg"]');
+    await expect(pageSvg).toBeVisible();
+    await pageSvg.click({ position: { x: 200, y: 200 } });
     await expect(selectionBox).not.toBeVisible();
     await expect(statusRegion).toHaveText('0 objek dipilih');
 
     // 6. Marquee drag across elements
-    const pageSvg = page.locator('[data-testid="page-svg"]');
     const svgBox = await pageSvg.boundingBox();
     expect(svgBox).not.toBeNull();
 

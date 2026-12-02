@@ -1,4 +1,7 @@
 import type { Font } from 'fontkit';
+import { EMBEDDED_FONTS } from './embeddedFonts';
+
+export { EMBEDDED_FONTS } from './embeddedFonts';
 
 export type FontFamily = 'sans' | 'serif' | 'comic' | 'mono';
 export type FontWeight = 'normal' | 'bold';
@@ -123,6 +126,50 @@ export function loadFont(
 
   // In browser environments where filesystem is unavailable, provide accurate fallback metrics
   const fallback = createFallbackFont(family, weight);
-  fontCache.set(key, fallback as unknown as Font);
-  return fallback as unknown as Font;
+  fontCache.set(key, fallback as Font);
+  return fallback as Font;
+}
+
+export function isValidFontBuffer(buffer: Uint8Array): boolean {
+  if (buffer.byteLength < 4) return false;
+  const tag = String.fromCharCode(buffer[0], buffer[1], buffer[2], buffer[3]);
+  return (
+    (buffer[0] === 0x00 && buffer[1] === 0x01 && buffer[2] === 0x00 && buffer[3] === 0x00) ||
+    tag === 'true' || tag === 'typ1' || tag === 'OTTO' || tag === 'ttcf'
+  );
+}
+
+function decodeBase64(base64: string): Uint8Array {
+  const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+  const input = base64.replace(/\s/g, '').replace(/=+$/, '');
+  const output = new Uint8Array((input.length * 3) / 4);
+  let outputOffset = 0;
+
+  for (let index = 0; index < input.length; index += 4) {
+    const a = alphabet.indexOf(input[index]);
+    const b = alphabet.indexOf(input[index + 1]);
+    const c = alphabet.indexOf(input[index + 2]);
+    const d = alphabet.indexOf(input[index + 3]);
+    if (a < 0 || b < 0 || (input[index + 2] && c < 0) || (input[index + 3] && d < 0)) {
+      throw new Error('Base64 font tidak valid');
+    }
+
+    const value = (a << 18) | (b << 12) | ((c < 0 ? 0 : c) << 6) | (d < 0 ? 0 : d);
+    output[outputOffset++] = (value >>> 16) & 0xff;
+    if (c >= 0) output[outputOffset++] = (value >>> 8) & 0xff;
+    if (d >= 0) output[outputOffset++] = value & 0xff;
+  }
+
+  return output.slice(0, outputOffset);
+}
+
+export function getEmbeddedFontBuffer(key: string): Uint8Array | null {
+  const encoded = EMBEDDED_FONTS[key];
+  if (!encoded) return null;
+  try {
+    const buffer = decodeBase64(encoded);
+    return isValidFontBuffer(buffer) ? buffer : null;
+  } catch {
+    return null;
+  }
 }

@@ -1,9 +1,9 @@
 import React from 'react';
 import { i18n } from '../i18n';
 import { Icon } from '../ui/Icon';
-import { Puzzle, Frame, FileText, Plus, BookOpen, LucideIcon } from 'lucide-react';
+import { Puzzle, Frame, FileText, Plus, BookOpen, ListTree, LucideIcon } from 'lucide-react';
 
-export type RailTab = 'elements' | 'frame' | 'pages' | 'cover';
+export type RailTab = 'elements' | 'frame' | 'pages' | 'cover' | 'structure';
 
 export interface LeftRailProps {
   activeTab: RailTab;
@@ -17,6 +17,7 @@ const railTabs: Array<{ id: RailTab; label: string; icon: LucideIcon; testId?: s
   { id: 'frame', label: i18n.rail.frame, icon: Frame },
   { id: 'pages', label: i18n.rail.pages, icon: FileText },
   { id: 'cover', label: i18n.rail.cover, icon: BookOpen, testId: 'rail-tab-cover' },
+  { id: 'structure', label: i18n.rail.structure, icon: ListTree, testId: 'rail-tab-structure' },
 ];
 
 export function LeftRail({ activeTab, onSelectTab, isOpen, onAddPage }: LeftRailProps) {

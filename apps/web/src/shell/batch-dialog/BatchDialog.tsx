@@ -35,9 +35,7 @@ export function BatchDialog({ open, onOpenChange }: BatchDialogProps) {
   };
 
   const handleRandomizeSeed = () => {
-    const arr = new Uint32Array(1);
-    crypto.getRandomValues(arr);
-    setBaseSeed(arr[0] % 1000000);
+    setBaseSeed((value) => (Math.imul(value + 1, 1664525) + 1013904223) >>> 0 % 1000000);
   };
 
   const easyCount = Math.floor(count * 0.35);

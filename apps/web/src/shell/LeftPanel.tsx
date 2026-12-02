@@ -7,10 +7,11 @@ import { ElementsTab } from './left-panel/ElementsTab';
 import { FrameTab } from './left-panel/FrameTab';
 import { PagesTab } from './left-panel/PagesTab';
 import { CoverTab } from './left-panel/CoverTab';
+import { StructureTab } from './left-panel/StructureTab';
 
 export interface LeftPanelProps {
   isOpen: boolean;
-  activeTab: 'elements' | 'frame' | 'pages' | 'cover';
+  activeTab: 'elements' | 'frame' | 'pages' | 'cover' | 'structure';
   document?: Document;
   pages: Page[];
   activePageId: string;
@@ -22,6 +23,7 @@ export interface LeftPanelProps {
   onDuplicatePage: (pageId: string) => void;
   onDeletePage: (pageId: string) => void;
   onMovePage: (pageId: string, targetIndex: number) => void;
+  onMovePageToRole: (pageId: string, role: PageRole) => void;
   onGenerateSolutions?: () => void;
   onOpenBatchDialog?: () => void;
 }
@@ -40,6 +42,7 @@ export function LeftPanel({
   onDuplicatePage,
   onDeletePage,
   onMovePage,
+  onMovePageToRole,
   onGenerateSolutions,
   onOpenBatchDialog,
 }: LeftPanelProps) {
@@ -70,7 +73,9 @@ export function LeftPanel({
             ? i18n.rail.frame
             : activeTab === 'pages'
             ? i18n.rail.pages
-            : i18n.panel.coverPanel}
+            : activeTab === 'cover'
+            ? i18n.panel.coverPanel
+            : i18n.rail.structure}
         </h2>
         <button
           type="button"
@@ -108,6 +113,15 @@ export function LeftPanel({
 
         {activeTab === 'cover' && (
           <CoverTab document={document} />
+        )}
+
+        {activeTab === 'structure' && (
+          <StructureTab
+            document={document || createDocument('letter')}
+            onMovePageToRole={onMovePageToRole}
+            onAddPage={onAddPage}
+            onSelectPage={onSelectPage}
+          />
         )}
       </div>
     </div>

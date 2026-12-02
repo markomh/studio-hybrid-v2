@@ -26,12 +26,50 @@ export function migrate(doc: unknown): Document {
       schemaVersion: 2 as const,
       cover: undefined,
     };
-    return DocumentSchema.parse(v2Candidate);
+    return DocumentSchema.parse(normalizePuzzleElements(v2Candidate));
   }
 
   if (raw.schemaVersion === 2) {
-    return DocumentSchema.parse(doc);
+    return DocumentSchema.parse(normalizePuzzleElements(doc));
   }
 
   throw new Error(`Migrasi untuk schemaVersion ${raw.schemaVersion} belum didukung.`);
+}
+
+function normalizePuzzleElements(value: unknown): unknown {
+  if (!value || typeof value !== 'object') return value;
+
+  if (Array.isArray(value)) {
+    return value.map(normalizePuzzleElements);
+  }
+
+  const record = value as Record<string, unknown>;
+  const normalized: Record<string, unknown> = {};
+  let legacySeed: unknown;
+
+  if (record.type === 'puzzle' && record.params && typeof record.params === 'object' && !Array.isArray(record.params)) {
+    const params = record.params as Record<string, unknown>;
+    legacySeed = params.seed;
+  }
+
+  for (const [key, child] of Object.entries(record)) {
+    if (record.type === 'puzzle' && (key === 'kind' || key === 'paramsSeed')) continue;
+    if (key === 'params' && record.type === 'puzzle') {
+      if (child && typeof child === 'object' && !Array.isArray(child)) {
+        const params = { ...(child as Record<string, unknown>) };
+        delete params.seed;
+        normalized.params = normalizePuzzleElements(params);
+        continue;
+      }
+    }
+    normalized[key] = normalizePuzzleElements(child);
+  }
+
+  if (record.type === 'puzzle') {
+    delete normalized.kind;
+    if (typeof record.seed !== 'number' && typeof legacySeed === 'number') {
+      normalized.seed = legacySeed;
+    }
+  }
+  return normalized;
 }
